@@ -2,7 +2,7 @@
 
 **Open it:** <https://pikooli.github.io/slide/agentic-ai/>
 
-A short presentation (9 slides) on what an agentic AI is: an agent that **makes its own decisions**, uses **tools** on the front end, the back end or both, **updates the view and the data**, and reaches **outside services** (email, SMS, platform APIs) through the **MCP** standard. Each slide comes with a small stop-motion film.
+A short presentation (9 slides) on what an agentic AI is: an agent that **makes its own decisions**, uses **tools** on the front end, the back end or both, **updates the view and the data**, and reaches **outside services** (email, SMS, platform APIs) through the **MCP** standard. Each slide comes with a small 3D film made with Three.js (the scenes are built in code, shared engine in `../shared/stage3d.js`).
 
 ## Slides
 

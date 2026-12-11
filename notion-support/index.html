@@ -193,6 +193,8 @@ body.en .fr,body:not(.en) .en{display:none!important}
 </nav>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
 const W=640,H=360,FPS=8,INK='#2b2118';
@@ -365,126 +367,268 @@ function label(s,x){T(s,x,328,{size:15,color:'#fff8ec',w:700})}
 // surligne l'étape de la liste .steps qui correspond au moment du film
 const syncSteps=stages=>(f,slide)=>{const s=stages.filter(x=>f>=x).length-1;slide.querySelectorAll('.steps li').forEach((li,i)=>{li.classList.toggle('on',i===s);li.classList.toggle('done',i<s)})};
 
-/* ---- les scènes ---- */
+/* ---- les films, en maquettes 3D (moteur partagé : shared/stage3d.js) ---- */
 const SCENES={};
-SCENES.cover={frames:90,draw(f){
-  table();
-  const n=clamp(Math.floor((f-4)/3),0,9);
-  notionPage(50,52,260,220,{title:'Reset your password',n,heading:true,callout:n>2,status:f>=40?'Published':'Draft'});
-  if(on(f,26,44))pointer(kf(f,[[26,340],[38,276]]),kf(f,[[26,330],[38,86]])+(on(f,38,41)?3:0));
-  if(on(f,40,44))T('click!',258,40,{size:15,color:GREEN_D,w:700});
-  if(on(f,42,54)){const t=(f-42)/12;miniPage(330+t*130,150-Math.sin(t*Math.PI)*60)}
-  phone(460,36,140,260,{article:kf(f,[[52,0],[58,1]])});
-  label('Notion',180);label('The app',530);
-  stamp(530,190,'LIVE ✓',GREEN,f,62);
-}};
-SCENES.before={frames:128,draw(f){
-  table();
-  calendar(320,58,`Day ${Math.min(9,1+Math.floor(f/14))}`);
-  clock(400,58,20,f*.9);
-  const panic=on(f,56,104);
-  scaled(60,300,1,()=>person({f,mood:panic?'panic':'neutral',hair:'#5b3a29',arms:on(f,104,128)?'up':''}));
-  laptop(150,300,{n:Math.floor(f/2)});
-  scaled(585,300,1,()=>person({f:f+5,color:'#3a3a48',hair:'#2b2118'}));
-  laptop(495,300,{code:true,n:on(f,36,56)||on(f,88,104)?Math.floor((f%20)/3):f>=104?6:2});
-  if(on(f,36,56)||on(f,88,104))if(f%4<2)T('tap tap',495,222,{size:14,color:'#6b5a48'});
-  if(on(f,8,20))bubble(20,96,150,40,'Article ready!',{tx:30,size:14});
-  if(on(f,18,36))envelope(kf(f,[[18,210],[34,435]]),170,{label:'ticket'});
-  if(on(f,56,72))envelope(kf(f,[[56,435],[70,210]]),170,{color:RED_L,label:'fix this?'});
-  if(on(f,72,88))envelope(kf(f,[[72,210],[86,435]]),170,{label:'v2'});
-  if(f>=104)bubble(20,90,160,44,'Finally… 😮‍💨',{tx:30,size:15});
-  stamp(320,150,'days later…',RED,f,106,22);
-  label('SUPPORT',100);label('DEVELOPER',540);
-}};
-SCENES.now={frames:96,onFrame:syncSteps([0,28,44]),draw(f){
-  table();
-  const pub=f>=32;
-  scaled(56,300,1,()=>person({f,mood:f>=54?'happy':'neutral',hair:'#5b3a29',arms:f>=56&&f<76?'wave':''}));
-  notionPage(100,92,220,190,{title:'Invoices',n:clamp(Math.floor(f/3),0,9),heading:true,status:pub?'Published':'Draft'});
-  if(on(f,22,34))pointer(kf(f,[[22,340],[30,286]]),kf(f,[[22,320],[30,124]])+(on(f,30,33)?3:0));
-  if(on(f,32,36))T('click!',266,82,{size:15,color:GREEN_D,w:700});
-  if(on(f,34,46)){const t=(f-34)/12;miniPage(330+t*140,150-Math.sin(t*Math.PI)*60)}
-  phone(470,36,140,260,{article:kf(f,[[44,0],[50,1]])});
-  stamp(540,190,'LIVE ✓',GREEN,f,54);
-  if(f>=58)T('⚡ minutes, not days',395,26,{size:20,color:GREEN_D,w:700});
-  label('Notion',210);label('The app',540);
-}};
-SCENES.wins={frames:100,draw(f){
-  const P=[24,230,436],ST=[4,34,64],y=40,w=180,h=240;
-  P.forEach((x,i)=>{
-    const st=ST[i];if(f<st)return;
-    const cx=x+w/2,k=f-st;
-    scaled(cx,y+h/2,kf(f,[[st,.2],[st+3,1.06],[st+5,1]]),()=>{
-      cut(-w/2,-h/2,()=>R(0,0,w,h,12),'#fffdf6');
-      cut(-w/2,-h/2,()=>R(0,0,w,12,[12,12,0,0]),GREEN,{shadow:false});
+// aides 2D par-dessus la 3D : étiquette, position à l'écran
+function pill(s,x,y,o={}){c.font=`${o.w||700} ${o.size||13}px ${o.font||HAND}`;const w=c.measureText(s).width+18;cut(x-w/2,y-12,()=>R(0,0,w,24,12),o.bg||'#fffdf6',{lw:1.5});T(s,x,y,{size:o.size||13,w:o.w||700,font:o.font,color:o.color})}
+const at=(cam,v)=>S3.screen(v,cam);
+// textures : page Notion, écran du téléphone, code, mini-page, calendrier
+function paintPage(g,W,H,o={}){
+  const p=W*.05,s=H*.13,n=o.n??6,step=(o.step||.068)*H;
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+  S3.rr(g,p,p,s,s,s*.22,'#ffffff',INK,Math.max(2,H*.008));S3.txt(g,'N',p+s/2,p+s/2,{size:s*.7,w:800});
+  if(o.title)S3.txt(g,o.title,p*1.6+s,p+s/2,{size:H*(o.ts||.075),w:700,align:'left',color:INK});
+  if(o.status){const pub=o.status==='Published',cw=W*.26,ch=H*.1;S3.rr(g,W-p-cw,p+s/2-ch/2,cw,ch,ch/2,pub?GREEN:'#e4d6bd');S3.txt(g,o.status,W-p-cw/2,p+s/2,{size:ch*.52,w:700,color:pub?'#fff':INK})}
+  for(let i=0;i<n;i++){const y=p+s+H*.1+i*step;if(y>H-p*.8)break;
+    if(o.callout&&i===2){S3.rr(g,p,y-step*.42,W-2*p,step*.84,8,GREEN_L,GREEN,2);S3.txt(g,'💡',p+step*.6,y,{size:step*.55});continue}
+    const head=o.heading&&i===0,bh=head?step*.38:step*.24;
+    g.fillStyle=o.mark===i?GREEN:head?INK:'#cfc8bb';g.fillRect(p,y-bh/2,(W-2*p)*(head?.5:LINEW[i%10]),bh)}
+}
+// centre de la pastille de statut, en coordonnées 3D (w, h = taille du panneau)
+const chipAt=(b,w,h)=>b.localToWorld(S3.V(w/2-.05*w-.13*w,h/2-.05*w-.065*h,.03));
+function paintPhone(g,W,H,p,title){
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=GREEN;g.fillRect(0,0,W,H*.12);
+  S3.txt(g,'Help center',W/2,H*.062,{size:W*.11,w:700,color:'#fff'});
+  if(p<=0)return;const y=H*.16+(1-p)*H*.84;
+  g.save();g.beginPath();g.rect(0,H*.12,W,H*.88);g.clip();
+  S3.rr(g,W*.07,y,W*.86,H*.66,14,'#ffffff',INK,3);
+  S3.txt(g,title||'Help article',W*.13,y+H*.05,{size:W*.075,w:700,align:'left',color:INK});
+  for(let i=0;i<8;i++){g.fillStyle=i===2?GREEN_L:'#cfc8bb';g.fillRect(W*.13,y+H*.11+i*H*.062,W*.72*LINEW[i],i===2?H*.04:H*.016)}
+  g.restore();
+}
+function paintCode(g,W,H,n){g.fillStyle='#1f1a16';g.fillRect(0,0,W,H);for(let i=0;i<n;i++){g.fillStyle=['#ff9e7a','#b5e48c','#ffd166','#9ecbff'][i%4];g.fillRect(W*.08+(i%2?W*.08:0),H*.12+i*H*.13,W*.7*LINEW[i],H*.05)}}
+function paintMini(g,W,H){g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=INK;g.fillRect(W*.15,H*.12,W*.45,H*.06);for(let i=0;i<5;i++){g.fillStyle='#cfc8bb';g.fillRect(W*.15,H*.28+i*H*.12,W*.7*LINEW[i],H*.04)}}
+function paintCal(g,W,H,day){g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=RED;g.fillRect(0,0,W,H*.26);S3.txt(g,'CALENDAR',W/2,H*.13,{size:H*.1,w:800,color:'#fff'});S3.txt(g,`Day ${day}`,W/2,H*.62,{size:H*.3,w:800,font:S3.HANDF,color:INK})}
+// panneau sur pied (page géante)
+function easel(scene,w,h,o){const b=S3.board(scene,w,h,null,{x:o.x,y:o.y,z:o.z,d:.05,res:o.res||380});S3.add(scene,S3.G.box(.07,o.y,.07),S3.mat('#7c5233'),o.x,o.y/2,o.z-.06);return b}
+// une mini-page qui vole d'un point à un autre en arc
+function fly(obj,a,b,t,hgt=.4){obj.position.set(S3.lerp(a[0],b[0],t),S3.lerp(a[1],b[1],t)+Math.sin(clamp(t,0,1)*Math.PI)*hgt,S3.lerp(a[2],b[2],t));obj.rotation.z=Math.sin(t*Math.PI*2)*.25}
+const SUP={style:'bob',top:'#4f7cac',hair:'#5b3a29'},DEV={style:'short',top:'#3a3a48',hair:'#2b2118'};
+// le doigt qui vient cliquer sur la pastille : de f0 à f1 il monte, puis appuie
+function tapChip(f,f0,f1,x,y){if(!on(f,f0,f1+6))return;pointer(kf(f,[[f0,x+70],[f1,x+4]]),kf(f,[[f0,372],[f1,y+20]])+(on(f,f1,f1+3)?3:0))}
+
+SCENES.cover=S3.film(90,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.6,2.6,.9);
+  const lap=S3.laptop(scene,{x:-.5,y:t.top,z:-.5});lap.scale.setScalar(1.7);
+  const ph=S3.phone(scene,{x:.9,y:t.top+.4,z:-.65});ph.scale.setScalar(1.2);ph.rotation.x=-.08;
+  S3.add(scene,S3.G.box(.3,.5,.05),S3.mat('#5a5048'),.9,t.top+.25,-.78).rotation.x=.35;
+  const mini=S3.board(scene,.2,.26,paintMini,{d:.01});
+  return{update(f){
+    const n=clamp(Math.floor((f-4)/3),0,9),st=f>=40?'Published':'Draft';
+    lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Reset your password',n,heading:true,callout:n>2,status:st}),n+st);
+    const art=kf(f,[[52,0],[58,1]]);ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Reset your password'),art);
+    mini.visible=on(f,42,54);if(mini.visible)fly(mini,[-.3,1.35,-.6],[.9,1.25,-.5],(f-42)/12,.4);
+    S3.aim(cam,[.2,1.38,2.9],[.2,1.14,-.6],.003);
+  },overlay(f){
+    const[cx,cy]=at(cam,chipAt(lap.screen,.56,.36));tapChip(f,26,38,cx,cy);
+    if(on(f,40,44))pill('click!',cx,cy-28,{size:15,color:GREEN_D});
+    const[lx,ly]=at(cam,V(-.5,t.top,-.15)),[px,py]=at(cam,V(.9,t.top,-.15));
+    pill('Notion',lx,ly+14,{size:14});pill('The app',px,py+14,{size:14});
+    const[sx,sy]=at(cam,V(.9,1.02,-.5));stamp(sx,sy,'LIVE ✓',GREEN,f,62);
+  }};
+});
+
+SCENES.before=S3.film(128,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
+  const tl=S3.table(scene,-1.1,-.6,1.1,.8),tr=S3.table(scene,1.1,-.6,1.1,.8);
+  const lapL=S3.laptop(scene,{x:-1.05,y:tl.top,z:-.6});lapL.scale.setScalar(1.3);lapL.rotation.y=-.15;
+  const lapR=S3.laptop(scene,{x:1.05,y:tr.top,z:-.6});lapR.scale.setScalar(1.3);lapR.rotation.y=.15;
+  const sup=S3.person(scene,{x:-2.0,z:-.45,...SUP}),dev=S3.person(scene,{x:2.0,z:-.45,...DEV});
+  const cal=S3.board(scene,.6,.62,null,{x:-.4,y:2.45,z:-1.97}),clk=S3.clock(scene,.5,2.45);
+  const env=S3.envelope(scene);env.scale.setScalar(1.4);
+  const TRIPS=[[18,34,1,'ticket','#fff3c4'],[56,70,-1,'fix this?',RED_L],[72,86,1,'v2','#fff3c4']];
+  const trip=f=>TRIPS.find(([a,b])=>on(f,a,b+2));
+  return{update(f){
+    const day=Math.min(9,1+Math.floor(f/14));cal.tex.redraw((g,W,H)=>paintCal(g,W,H,day),day);clk.tick(f);
+    const panic=on(f,56,104),coding=on(f,36,56)||on(f,88,104);
+    sup.pose(f,{pose:panic?'panic':f>=104?'wave':'idle',mood:panic?'panic':f>=104?'happy':'neutral',talk:on(f,8,20)||f>=104,turn:.5});
+    dev.pose(f+5,{pose:coding?'type':'idle',turn:-.5});
+    const nl=Math.min(6,Math.floor(f/2));lapL.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Article',n:nl,heading:true,status:'Draft'}),nl);
+    const nc=coding?Math.floor((f%20)/3):f>=104?6:2;lapR.screen.tex.redraw((g,W,H)=>paintCode(g,W,H,nc),nc);
+    const tp=trip(f);env.visible=!!tp;
+    if(tp){const[a,b,d,,col]=tp,k=S3.clamp01((f-a)/(b-a));env.position.set(S3.lerp(-.95*d,.95*d,k),1.35+Math.sin(k*Math.PI)*.22,-.1);env.rotation.z=Math.sin(k*Math.PI*2)*.2;env.children[0].material=S3.mat(col,{r:.8})}
+    S3.aim(cam,[0,1.45,5.3],[0,1.22,-.6],.003);
+  },overlay(f){
+    const tp=trip(f);if(tp){const[ex,ey]=at(cam,env.position.clone().add(V(0,-.2,0)));pill(tp[3],ex,ey+8,{size:13})}
+    const[hx,hy]=at(cam,V(-2.0,1.95,-.45));
+    if(on(f,8,20))bubble(clamp(hx-30,8,470),Math.max(8,hy-66),150,42,'Article ready!',{tx:30,size:15});
+    if(f>=104)bubble(clamp(hx-30,8,470),Math.max(8,hy-66),160,44,'Finally… 😮‍💨',{tx:30,size:16});
+    if((on(f,36,56)||on(f,88,104))&&f%4<2){const[tx,ty]=at(cam,V(1.05,1.45,-.7));T('tap tap',tx,ty,{size:15,color:'#6b5a48',w:700})}
+    stamp(320,170,'days later…',RED,f,106,22);
+    const[ax,ay]=at(cam,V(-2.0,0,-.2)),[bx,by]=at(cam,V(2.0,0,-.2));
+    pill('SUPPORT',ax,Math.min(345,ay+6),{size:13});pill('DEVELOPER',bx,Math.min(345,by+6),{size:13});
+  }};
+});
+
+SCENES.now=S3.film(96,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.6,2.6,.9);
+  const lap=S3.laptop(scene,{x:-.55,y:t.top,z:-.5});lap.scale.setScalar(1.6);lap.rotation.y=.12;
+  const ph=S3.phone(scene,{x:.9,y:t.top+.4,z:-.65});ph.scale.setScalar(1.2);ph.rotation.x=-.08;
+  S3.add(scene,S3.G.box(.3,.5,.05),S3.mat('#5a5048'),.9,t.top+.25,-.78).rotation.x=.35;
+  const sup=S3.person(scene,{x:-1.75,z:-.35,...SUP});
+  const mini=S3.board(scene,.2,.26,paintMini,{d:.01});
+  return{update(f){
+    const n=clamp(Math.floor(f/3),0,9),st=f>=32?'Published':'Draft';
+    lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Invoices',n,heading:true,status:st}),n+st);
+    const art=kf(f,[[44,0],[50,1]]);ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Invoices'),art);
+    mini.visible=on(f,34,46);if(mini.visible)fly(mini,[-.35,1.35,-.6],[.9,1.25,-.5],(f-34)/12,.4);
+    sup.pose(f,{pose:f<22?'type':f<34?'point':on(f,56,76)?'wave':'idle',mood:f>=54?'happy':'neutral',turn:on(f,56,76)?.1:.55});
+    S3.aim(cam,[-.3,1.45,4.2],[-.3,1.15,-.6],.003);
+  },overlay(f){
+    const[cx,cy]=at(cam,chipAt(lap.screen,.56,.36));tapChip(f,22,30,cx,cy);
+    if(on(f,32,36))pill('click!',cx,cy-28,{size:15,color:GREEN_D});
+    const[lx,ly]=at(cam,V(-.55,t.top,-.15)),[px,py]=at(cam,V(.9,t.top,-.15));
+    pill('Notion',lx,ly+14,{size:14});pill('The app',px,py+14,{size:14});
+    const[sx,sy]=at(cam,V(.9,1.02,-.5));stamp(sx,sy,'LIVE ✓',GREEN,f,54);
+    if(f>=58){cut(200,10,()=>R(0,0,240,34,17),'#fffdf6',{lw:1.5});T('⚡ minutes, not days',320,27,{size:20,color:GREEN_D,w:700})}
+  }};
+},{onFrame:syncSteps([0,28,44])});
+
+SCENES.wins=S3.film(100,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
+  const X=[-1.8,0,1.8],ST=[4,34,64],CARDS=[['0','lines of code'],['↑','faster releases'],['=','same tool']];
+  // chaque carte : un panneau sur pied + ses accessoires (p) qui apparaissent après le panneau
+  const cards=X.map((x,i)=>{
+    const g=S3.group(scene,x,0,-.7);
+    const b=S3.board(g,1.5,1.15,null,{y:1.85,d:.05,res:360,cast:false});S3.add(g,S3.G.box(.07,1.3,.07),S3.mat('#7c5233'),0,.65,-.06);
+    return{g,b,i,p:S3.group(g)};
+  });
+  // carte 1 : le développeur tranquille et son café
+  const g0=cards[0].p,dev=S3.person(g0,{x:-.3,z:.45,...DEV});dev.g.scale.setScalar(.62);
+  const st=S3.table(g0,.32,.45,.42,.42,.5);
+  S3.add(g0,S3.G.cyl(.06,.05,.12),S3.mat('#ffffff',{r:.4}),.32,st.top+.06,.45);
+  S3.add(g0,S3.G.tor(.035,.012,8,16),S3.mat('#ffffff',{r:.4}),.39,st.top+.07,.45);
+  S3.add(g0,S3.G.cyl(.052,.052,.01),S3.mat('#5a3a22'),.32,st.top+.115,.45);
+  // carte 2 : la fusée
+  const rk=S3.group(cards[1].p);rk.scale.setScalar(1.5);
+  S3.add(rk,S3.G.cyl(.07,.08,.34),S3.mat('#f4f1ea',{r:.4}),0,0,0);
+  S3.add(rk,S3.G.cyl(0,.07,.15),S3.mat('#c0392b'),0,.245,0);
+  S3.add(rk,S3.G.sph(.035),S3.mat('#7fc8f0',{r:.1}),0,.06,.07);
+  for(let a=0;a<3;a++){const fin=S3.add(rk,S3.G.box(.02,.12,.09),S3.mat('#c0392b'),Math.sin(a*2.1)*.08,-.13,Math.cos(a*2.1)*.08);fin.rotation.y=a*2.1}
+  const flame=S3.add(rk,S3.G.cyl(.05,0,.16),S3.mat('#ffb347',{e:0xff8a2a,ei:.8}),0,-.25,0,{cast:false});
+  const puffs=[0,1,2].map(()=>S3.add(cards[1].p,S3.G.sph(.07,12,10),S3.mat('#e8e2d8',{op:.8}),0,0,0,{cast:false}));
+  // carte 3 : le même outil sur l'ordinateur
+  const t3=S3.table(cards[2].p,0,.35,.9,.5,.62);
+  const lap=S3.laptop(cards[2].p,{x:0,y:t3.top,z:.38});
+  lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Help center',n:6,heading:true,status:'Published'}));
+  const rpos=k=>{const t=(k*.06)%1;return[-.55+t*1.1,.25+t*.7]};
+  return{update(f){
+    cards.forEach(({g,b,i,p})=>{
+      const s0=ST[i],k=f-s0;g.visible=f>=s0;if(!g.visible)return;
+      g.scale.setScalar(kf(f,[[s0,.2],[s0+3,1.06],[s0+5,1]]));
+      const show=k>=5,chk=i===2&&k>=10;p.visible=show;
+      b.tex.redraw((c2,W,H)=>{
+        c2.fillStyle='#fffdf6';c2.fillRect(0,0,W,H);c2.fillStyle=GREEN;c2.fillRect(0,0,W,H*.08);
+        if(!show)return;
+        S3.txt(c2,CARDS[i][0],W/2,H*.38,{size:H*.38,w:800,color:GREEN});S3.txt(c2,CARDS[i][1],W/2,H*.78,{size:H*.15,w:700,font:S3.HANDF});
+        if(i===2){S3.rr(c2,W*.08,H*.22,H*.3,H*.3,14,'#fff',INK,4);S3.txt(c2,'N',W*.08+H*.15,H*.37,{size:H*.2,w:800});
+          if(chk){c2.fillStyle=GREEN;c2.beginPath();c2.arc(W*.84,H*.37,H*.13,0,7);c2.fill();S3.txt(c2,'✓',W*.84,H*.38,{size:H*.16,w:800,color:'#fff'})}}
+      },`${show}|${chk}`);
     });
-    if(k<5)return;
-    if(i===0){
-      T('0',cx,y+64,{size:62,color:GREEN,w:800});T('lines of code',cx,y+108,{size:17});
-      scaled(cx-22,y+232,.55,()=>person({f,color:'#3a3a48',hair:'#2b2118',mood:'happy'}));
-      T('☕',cx+28,y+200,{size:24});
-      for(let z=0;z<3;z++)T('z',cx+26+z*9,y+176-((k+z*5)%15)*2,{size:12+z*3,color:'#6b5a48'});
-    }else if(i===1){
-      T('↑',cx,y+64,{size:62,color:GREEN,w:800});T('faster releases',cx,y+108,{size:17});
-      const t=(k*5)%110;
-      for(let s=0;s<3;s++){c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=2;c.beginPath();c.moveTo(cx-40+t*.5-s*10,y+226-t+s*14);c.lineTo(cx-62+t*.5-s*10,y+248-t+s*14);c.stroke()}
-      T('🚀',cx-24+t*.5,y+210-t,{size:30});
-    }else{
-      T('=',cx,y+64,{size:62,color:GREEN,w:800});T('same tool',cx,y+108,{size:17});
-      cut(cx-30,y+148,()=>R(0,0,60,60,12),'#fff',{lw:2.5});T('N',cx,y+179,{size:36,w:800,font:'Inter,sans-serif'});
-      if(k>=10){cut(cx+30,y+148,()=>c.arc(0,0,14,0,7),GREEN);T('✓',cx+30,y+148,{size:17,color:'#fff',w:700})}
-    }
-  });
-}};
-SCENES.ai={frames:116,draw(f){
-  table();
-  const typing=on(f,28,80),done=f>=84;
-  scaled(56,300,.95,()=>person({f,mood:done?'happy':'neutral',hair:'#5b3a29'}));
-  scaled(195,300,.88,()=>robot({f,mood:typing?'think':done?'happy':'neutral'}));
-  scaled(282,300,.78,()=>robot({f:f+9,color:'#5b6b7a',mood:typing?'think':done?'happy':'neutral',wave:on(f,80,88)}));
-  if(on(f,2,28))bubble(14,44,190,52,'Write an article\nabout invoices',{tx:40,size:15});
-  if(typing&&f%4<2){T('✨',330,150+J(4),{size:16});T('✨',330,210+J(4),{size:12})}
-  notionPage(350,36,262,250,{title:'Invoices FAQ',n:clamp(Math.floor((f-28)/3),0,12),heading:true,callout:f>=62,status:f>=84?'Published':'Draft'});
-  if(on(f,60,78))T('formatting ✨',480,22,{size:15,color:GREEN_D,w:700});
-  if(on(f,84,88))T('click!',520,22,{size:15,color:GREEN_D,w:700});
-  stamp(480,180,'LIVE ✓',GREEN,f,92);
-  label('Support',56);label('Claude',195);label('Codex',282);
-}};
-SCENES.kb={frames:104,draw(f){
-  table();
-  notionPage(225,36,190,214,{title:'Knowledge base',ts:13,n:on(f,84,104)?11:10,heading:true,mark:on(f,84,104)?10:-1,step:16});
-  const PEOPLE=[[50,'#e76f51','Sales',-60],[140,'#4f7cac','Ops',-60],[500,'#8e6bbf','Product',700],[590,GREEN,'Support',700]];
-  PEOPLE.forEach(([x,col,name,from],k)=>{
-    const px=kf(f,[[0,from],[16,x]]);
-    scaled(px,300,.85,()=>person({f:f+k*4,walk:f<16,color:col,hair:['#5b3a29','#2b2118','#c8553d','#3b2a20'][k],mood:k===0&&on(f,60,80)?'panic':'happy'}));
-    if(f>=16)label(name,x);
-    if(on(f,20+k*4,48))T('👀',x,188,{size:22});
-  });
-  if(on(f,30,48))T('read ✓',320,272,{size:16,color:GREEN_D,w:700});
-  if(on(f,48,62))T('✏️',kf(f,[[48,70],[60,230]]),kf(f,[[48,200],[60,150]]),{size:24});
-  if(on(f,60,80)){T('🔒',248,150,{size:30});bubble(10,110,130,40,'read-only',{tx:34,size:15})}
-  if(on(f,78,92))T('✏️',kf(f,[[78,570],[90,410]]),kf(f,[[78,200],[90,200]]),{size:24});
-  if(f>=88){T('✓ owner',590,170,{size:16,color:GREEN_D,w:700})}
-}};
-SCENES.impact={frames:100,draw(f){
-  c.fillStyle='rgba(247,236,231,.65)';c.fillRect(0,0,320,H);
-  c.fillStyle='rgba(231,244,238,.75)';c.fillRect(320,0,320,H);
-  c.save();c.strokeStyle='rgba(43,33,24,.35)';c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(320,10);c.lineTo(320,H-10);c.stroke();c.restore();
-  T('BEFORE',160,26,{size:22,color:RED,w:700});T('NOW',480,26,{size:22,color:GREEN_D,w:700});
-  // avant : allers-retours sans fin
-  c.fillStyle='rgba(43,33,24,.25)';c.fillRect(20,242,280,3);c.fillRect(340,242,280,3);
-  scaled(46,240,.6,()=>person({f,mood:'panic',hair:'#5b3a29'}));
-  scaled(274,240,.6,()=>person({f:f+5,color:'#3a3a48',hair:'#2b2118'}));
-  const t=(f%32)/32,ex=76+(t<.5?t*2:(1-t)*2)*168;
-  envelope(ex,176,{color:t<.5?'#fff3c4':RED_L});
-  calendar(120,84,`Day ${1+Math.floor(f/10)%9}`);clock(210,84,20,f*.9);
-  // maintenant : directement dans l'app
-  notionPage(346,92,120,140,{n:6,step:13});
-  const fl=(f%40)/40;if(fl<.5)miniPage(470+fl*2*52,150-Math.sin(fl*2*Math.PI)*30);
-  phone(528,62,92,178,{article:f%40>=20?1:0});
-  if(f%40>=22){cut(600,90,()=>c.arc(0,0,11,0,7),GREEN);T('✓',600,90,{size:13,color:'#fff',w:700})}
-  if(f>=64)scaled(320,296,kf(f,[[64,.3],[67,1]]),()=>{cut(-150,-30,()=>R(0,0,300,60,12),'#2b2118');T('Notion + AI 🚀',0,0,{size:24,color:'#fff8ec',w:700})});
-}};
+    dev.pose(f,{pose:'idle',mood:'happy',turn:.25});
+    const k2=f-ST[1]-5;
+    if(k2>=0){const[x,y]=rpos(k2);rk.position.set(x,y,.45);rk.rotation.z=-.5;flame.scale.y=f%2?1.2:.8;
+      puffs.forEach((p,j)=>{const[px,py]=rpos(Math.max(0,k2-2-j*2));p.position.set(px-.04,py-.2,.4);p.scale.setScalar(.6+j*.35);p.visible=k2>2+j*2})}
+    S3.aim(cam,[0,1.4,5.4],[0,1.3,-.6],.003);
+  },overlay(f){
+    const k=f-ST[0];
+    if(k>=5){const[hx,hy]=at(cam,V(-2.0,1.1,-.25));for(let z=0;z<3;z++)T('z',hx+10+z*9,hy-((k+z*5)%15)*1.4,{size:12+z*3,color:'#6b5a48',w:700})}
+  }};
+});
+
+SCENES.ai=S3.film(116,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);
+  const sup=S3.person(scene,{x:-2.15,z:-.35,...SUP});
+  const b1=S3.ballBot(scene,{x:-1.2,y:1.55,z:-.45,scale:.75});
+  const b2=S3.ballBot(scene,{x:-.35,y:1.15,z:-.45,scale:.66,color:'#5b6b7a',flap:'#3e4a56'});
+  const page=easel(scene,1.75,1.6,{x:1.3,y:1.5,z:-.8});page.rotation.y=-.12;
+  return{update(f){
+    const typing=on(f,28,80),done=f>=84,n=clamp(Math.floor((f-28)/3),0,12),st=done?'Published':'Draft',fmt=f>=62;
+    page.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Invoices FAQ',n,heading:true,callout:fmt,status:st,step:.062}),n+st+fmt);
+    sup.pose(f,{pose:on(f,88,104)?'wave':'idle',mood:done?'happy':'neutral',talk:on(f,2,28),turn:on(f,2,28)?.1:.45});
+    const mood=typing?'think':done?'happy':'neutral';
+    b1.update(f,{mood,turn:.35});b2.update(f+9,{mood,turn:.35});
+    S3.aim(cam,[-.1,1.5,5.3],[-.1,1.3,-.6],.003);
+  },overlay(f){
+    const typing=on(f,28,80);
+    const[hx,hy]=at(cam,V(-2.15,1.95,-.35));
+    if(on(f,2,28))bubble(clamp(hx-30,8,440),Math.max(8,hy-74),190,52,'Write an article\nabout invoices',{tx:34,size:15});
+    const bots=[b1,b2].map(b=>at(cam,b.g.position.clone()));
+    if(typing){const[tx,ty]=at(cam,page.localToWorld(V(-.4,.1,0)));
+      bots.forEach(([bx,by],i)=>{const k=((f+i*4)%8)/8;T('✨',bx+(tx-bx)*k,by+(ty-by)*k-Math.sin(k*Math.PI)*24,{size:22-i*2})});
+      if(f%4<2)bots.forEach(([bx,by],i)=>T('tap',bx,by-(i?40:46),{size:13,color:'#6b5a48',w:700}))}
+    const[px,py]=at(cam,page.localToWorld(V(0,.8,0)));
+    if(on(f,60,78))pill('formatting ✨',px,py-16,{size:15,color:GREEN_D});
+    const[cx,cy]=at(cam,chipAt(page,1.75,1.6));
+    tapChip(f,78,84,cx,cy);if(on(f,84,88))pill('click!',cx,cy-28,{size:15,color:GREEN_D});
+    const[mx,my]=at(cam,page.localToWorld(V(0,-.1,0)));stamp(mx,my,'LIVE ✓',GREEN,f,92);
+    const[ax,ay]=at(cam,V(-2.15,0,-.1));pill('Support',ax,Math.min(345,ay+4),{size:13});
+    pill('Claude',bots[0][0],bots[0][1]+44,{size:13});pill('Codex',bots[1][0],bots[1][1]+40,{size:13});
+  }};
+});
+
+const KBP=[[-2.35,'#e76f51','Sales',-4.6,'bob','#5b3a29'],[-1.3,'#4f7cac','Ops',-4.6,'short','#2b2118'],[1.3,'#8e6bbf','Product',4.6,'pony','#c8553d'],[2.35,GREEN,'Support',4.6,'bob','#3b2a20']];
+SCENES.kb=S3.film(104,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);
+  const kb=easel(scene,1.65,1.8,{x:0,y:1.6,z:-1.0});
+  const ppl=KBP.map(([x,top,,from,style,hair])=>S3.person(scene,{x:from,z:-.35,style,top,hair}));
+  const px=(k,f)=>kf(f,[[0,KBP[k][3]],[16,KBP[k][0]]]);
+  return{update(f){
+    const extra=on(f,84,104);
+    kb.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Knowledge base',ts:.068,n:extra?11:10,heading:true,mark:extra?10:-1,step:.062}),extra);
+    ppl.forEach((p,k)=>{
+      const x=px(k,f),left=KBP[k][0]<0,walk=f<16;p.g.position.x=x;
+      const pose=walk?'walk':(k===0&&on(f,48,60))||(k===3&&on(f,78,92))?'point':'idle';
+      p.pose(f+k*4,{pose,walk,mood:k===0&&on(f,60,80)?'panic':'happy',turn:walk?(left?1.4:-1.4):(left?.45:-.45)});
+    });
+    S3.aim(cam,[0,1.5,5.8],[0,1.3,-.6],.003);
+  },overlay(f){
+    const head=k=>at(cam,V(px(k,f),2.0,-.35));
+    KBP.forEach(([x,,name],k)=>{
+      if(f>=16){const[nx,ny]=at(cam,V(x,0,-.1));pill(name,nx,Math.min(345,ny+4),{size:13})}
+      if(on(f,20+k*4,48)){const[ex,ey]=head(k);T('👀',ex,ey,{size:22})}
+    });
+    const[bx,by]=at(cam,kb.localToWorld(V(0,0,.05))),[ux,uy]=at(cam,V(0,.6,-.9));
+    if(on(f,30,48))pill('read ✓',ux,uy,{size:15,color:GREEN_D});
+    const hand=k=>at(cam,V(KBP[k][0]+(k<2?.3:-.3),1.3,-.2));
+    if(on(f,48,62)){const[sx,sy]=hand(0),k=(f-48)/12;T('✏️',sx+(bx-60-sx)*k,sy+(by-20-sy)*k,{size:24})}
+    if(on(f,60,80)){T('🔒',bx,by,{size:40});const[hx,hy]=head(0);bubble(clamp(hx-34,8,480),Math.max(8,hy-80),130,40,'read-only',{tx:34,size:15})}
+    if(on(f,78,92)){const[sx,sy]=hand(3),k=(f-78)/12;T('✏️',sx+(bx+60-sx)*k,sy+(by+50-sy)*k,{size:24})}
+    if(f>=88){const[hx,hy]=head(3);pill('✓ owner',hx,hy-22,{size:15,color:GREEN_D})}
+  }};
+});
+
+SCENES.impact=S3.film(100,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
+  S3.add(scene,S3.G.box(3.5,.012,3.6),S3.mat('#e3a08f'),-1.78,.006,-.3,{cast:false});
+  S3.add(scene,S3.G.box(3.5,.012,3.6),S3.mat('#9fd2b4'),1.78,.006,-.3,{cast:false});
+  for(let z=-1.9;z<1.6;z+=.3)S3.add(scene,S3.G.box(.04,.016,.16),S3.mat('#fff8ee'),0,.008,z,{cast:false});
+  const sup=S3.person(scene,{x:-2.55,z:-.3,...SUP}),dev=S3.person(scene,{x:-.75,z:-.3,...DEV});
+  const env=S3.envelope(scene);env.scale.setScalar(1.5);
+  const cal=S3.board(scene,.55,.58,null,{x:-2.0,y:2.5,z:-1.97}),clk=S3.clock(scene,-1.05,2.5);
+  const happy=S3.person(scene,{x:.6,z:-.3,...SUP});
+  const t=S3.table(scene,1.85,-.6,1.9,.8);
+  const lap=S3.laptop(scene,{x:1.35,y:t.top,z:-.55});lap.scale.setScalar(1.25);
+  lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Help article',n:6,heading:true,status:'Published'}));
+  const ph=S3.phone(scene,{x:2.4,y:t.top+.34,z:-.65});ph.rotation.x=-.08;
+  S3.add(scene,S3.G.box(.26,.42,.05),S3.mat('#5a5048'),2.4,t.top+.21,-.78).rotation.x=.35;
+  const mini=S3.board(scene,.18,.23,paintMini,{d:.01});
+  return{update(f){
+    const day=1+Math.floor(f/10)%9;cal.tex.redraw((g,W,H)=>paintCal(g,W,H,day),day);clk.tick(f);
+    sup.pose(f,{pose:'panic',mood:'panic',turn:.4});dev.pose(f+5,{pose:'idle',turn:-.4});
+    const k=(f%32)/32,e=k<.5?k*2:(1-k)*2;
+    env.position.set(S3.lerp(-2.15,-1.15,e),1.3+Math.sin(e*Math.PI)*.2,0);env.children[0].material=S3.mat(k<.5?'#fff3c4':RED_L,{r:.8});
+    const fl=(f%40)/40;mini.visible=fl<.5;if(mini.visible)fly(mini,[1.5,1.3,-.6],[2.4,1.2,-.5],fl*2,.3);
+    const art=f%40>=20?1:0;ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Help article'),art);
+    happy.pose(f,{pose:f%40>=22&&f%40<34?'wave':'idle',mood:'happy',turn:.3});
+    S3.aim(cam,[0,1.5,6.6],[0,1.25,-.6],.003);
+  },overlay(f){
+    c.save();c.strokeStyle='rgba(43,33,24,.35)';c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(320,48);c.lineTo(320,H-70);c.stroke();c.restore();
+    pill('BEFORE',160,26,{size:20,color:RED});pill('NOW',480,26,{size:20,color:GREEN_D});
+    if(f%40>=22){const[qx,qy]=at(cam,V(2.58,1.6,-.6));cut(qx,qy,()=>c.arc(0,0,11,0,7),GREEN);T('✓',qx,qy,{size:13,color:'#fff',w:700})}
+    if(f>=64)scaled(320,312,kf(f,[[64,.3],[67,1]]),()=>{cut(-150,-30,()=>R(0,0,300,60,12),'#2b2118');T('Notion + AI 🚀',0,0,{size:24,color:'#fff8ec',w:700})});
+  }};
+});
 
 /* ---- lecteur ---- */
 class Reel{

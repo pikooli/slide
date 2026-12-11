@@ -2,7 +2,7 @@
 
 **Open it:** <https://pikooli.github.io/slide/mcp/>
 
-A short presentation (9 slides) that explains what an MCP (Model Context Protocol) is, using a simple example: you have a leak and need a plumber. Each slide comes with a small stop-motion film.
+A short presentation (9 slides) that explains what an MCP (Model Context Protocol) is, using a simple example: you have a leak and need a plumber. Each slide comes with a small 3D film made with Three.js (the scenes are built in code, shared engine in `../shared/stage3d.js`).
 
 The key idea: **the MCP server is the AI's phone directory**. It lists which tools exist, how to call them (the input contract) and what they will answer (the response format).
 

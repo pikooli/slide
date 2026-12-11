@@ -2,7 +2,7 @@
 
 **Open it:** <https://pikooli.github.io/slide/notion-support/>
 
-An internal Hiway presentation (7 slides) about publishing help articles straight from Notion into the app, with no development step. Each slide comes with a small stop-motion film.
+An internal Hiway presentation (7 slides) about publishing help articles straight from Notion into the app, with no development step. Each slide comes with a small 3D film made with Three.js (the scenes are built in code, shared engine in `../shared/stage3d.js`).
 
 ## Slides
 

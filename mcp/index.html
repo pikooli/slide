@@ -281,6 +281,8 @@ mcp.run()</pre>
 </nav>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
 const W=640,H=360,FPS=8,INK='#2b2118';
@@ -430,151 +432,200 @@ function nodes(f){
   NODES.forEach((cy,i)=>scaled(60,cy+42,.58,()=>robot({color:AI_COL[i],f:f+i*7,label:'ABC'[i]})));
   NODES.forEach((cy,i)=>box(510,cy-27,112,54,SERV[i][0],SERV[i][1]));
 }
+/* ---- les films, en maquettes 3D (moteur partagé : shared/stage3d.js) ---- */
 const SCENES={};
-SCENES.titre={frames:80,draw(f){
-  table();
-  const open=kf(f,[[0,0],[12,0],[22,1]]),n=clamp(Math.floor((f-22)/4),0,6),hl=f>=54?2:-1;
-  annuaire(110,80,370,210,open,{n,hl});
-  const rx=kf(f,[[0,720],[36,720],[50,565]]);
-  scaled(rx,300,1,()=>robot({f,mood:f>=54?'happy':'think',wave:f>=62&&f<72}));
-  if(f>=46){const ly=80+14+2*31+15.5;loupe(kf(f,[[46,470],[54,400]]),ly,24)}
-  if(f>=58){const s=kf(f,[[58,1.8],[61,1]]);scaled(120,62,s,()=>{cut(-62,-24,()=>R(0,0,124,48,6),'rgba(255,255,255,.0)',{stroke:'#c0392b',lw:4,rot:-.18,shadow:false});T('MCP',0,0,{size:38,color:'#c0392b',w:700,rot:-.18})})}
-}};
-SCENES.probleme={frames:100,draw(f){
-  table();pipe();
-  for(let k=0;k<3;k++){const y=114+((f*14+k*62)%186);if(y<296)drop(151,y)}
-  puddle(150,40+Math.min(f,90)*.9);
-  scaled(205,300,1,()=>person({f,mood:'panic',arms:'up',hair:'#5b3a29'}));
-  // étagère + annuaire inaccessible
-  cut(548,150,()=>R(0,0,88,10,2),'#8a5a3b');
-  cut(570,92,()=>R(0,0,44,58,4),'#f5c518');T('☎',592,112,{size:20});
-  cut(584,128,()=>R(0,0,16,13,3),'#9aa5ad');c.save();c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.arc(592+J(.5),128,5,Math.PI,0);c.stroke();c.restore();
-  scaled(445,300,1,()=>robot({f,mood:f>=72?'sad':'neutral'}));
-  if(on(f,2,46))bubble(170,26,210,58,'Help, a leak!\nI need a plumber!',{tx:28,tdx:-6});
-  if(on(f,46,72))bubble(330,26,220,58,"I can write you a poem\nabout water leaks…",{tx:96});
-  if(f>=72){bubble(330,26,220,58,"…but I can't access\nthe directory 🤷",{tx:96});
-    for(let k=0;k<3;k++)T('?',505+k*20,150+((f+k*2)%4<2?-4:4),{size:26+k*3,color:'#c0392b',w:700})}
-}};
-const WOB=[[-60,40],[30,-50],[80,20],[-40,-70],[20,60],[-80,30],[50,-30],[-20,80],[70,-60]];
-const ORDER=[0,4,8,1,5,6,2,3,7], CCOL=['#c0392b','#2a9d8f','#e9a03b','#6a4c93','#3d6fb6','#d35d9a','#5a9e6f','#8a5a3b','#e76f51'];
-SCENES.avant={frames:90,draw(f){
-  const k=(f-4)/6,full=clamp(Math.floor(k),0,9);
-  for(let m=0;m<Math.min(9,full+1);m++){
-    const t=m<full?1:clamp(k-m,0,1);if(t<=0)continue;
-    const idx=ORDER[m],i=Math.floor(idx/3),j=idx%3,w=WOB[m];
-    const P=[[90,NODES[i]],[230+w[0],NODES[i]+w[1]],[370-w[0],NODES[j]-w[1]],[506,NODES[j]]];
-    const e=cable(P,t,CCOL[m],3.5);
-    if(t===1){const shape=m%3;cut(e.x-12,e.y-8,()=>shape===0?R(0,0,12,16,2):shape===1?c.arc(6,8,8,0,7):(c.moveTo(0,0),c.lineTo(12,8),c.lineTo(0,16),c.closePath()),CCOL[m])}
-  }
-  nodes(f);
-  T(`custom integrations: ${full}`,320,18,{size:18});
-  if(f>=64){
-    if(f%2){const m=(f*5)%9,idx=ORDER[m],i=Math.floor(idx/3),j=idx%3,w=WOB[m],p=bez([[90,NODES[i]],[230+w[0],NODES[i]+w[1]],[370-w[0],NODES[j]-w[1]],[506,NODES[j]]],.5);T('⚡',p[0],p[1],{size:26})}
-    cut(225,150,()=>R(0,0,190,58,10),'#fffdf6');T('3 × 3 = 9  😵',320,179,{size:26,w:700});
-  }
-}};
-SCENES.prise={frames:90,draw(f){
-  nodes(f);
-  cut(290,40,()=>R(0,0,60,290,14),'#2b2118');
-  'MCP'.split('').forEach((l,i)=>T(l,320,130+i*50,{size:30,color:'#f5c518',w:700}));
-  let n=0;
-  for(let m=0;m<6;m++){
-    const side=m%2,row=Math.floor(m/2),cy=NODES[row],st=6+m*9,t=clamp((f-st)/6,0,1);
-    const hubX=side?350:290;
-    c.fillStyle='#f6efe2';c.fillRect(hubX-(side?0:4)+(side?0:0),cy-8,4,16);
-    if(t<=0)continue;
-    const P=side?[[506,cy],[460,cy+20],[400,cy-20],[hubX+12,cy]]:[[90,cy],[160,cy+20],[220,cy-20],[hubX-12,cy]];
-    const e=cable(P,t,'#3d3530',4);plug(e);
-    if(t===1){n++;if(f-st-6<3)T('click!',hubX+(side?40:-40),cy-22,{size:16,color:'#c0392b',w:700})}
-  }
-  if(f>=64){
-    c.save();c.shadowColor='#ffd60a';c.shadowBlur=18+(f%2)*10;c.strokeStyle='#ffd60a';c.lineWidth=3;c.beginPath();R(290,40,60,290,14);c.stroke();c.restore();
-    T('3 + 3 = 6 connections ✨',320,18,{size:20,w:700});
-  }else T(`connections: ${n}`,320,18,{size:18});
-}};
-SCENES.acteurs={frames:96,draw(f){
-  table();
-  // Host = l'application
-  cut(20,36,()=>R(0,0,250,264,12),'#fffdf6');
-  cut(20,36,()=>R(0,0,250,28,[12,12,0,0]),'#e9dcc3',{shadow:false});
-  T('Host · the AI app',150,50,{size:15,w:700});
-  ['#ff6b5b','#f5c518','#5a9e6f'].forEach((col,i)=>{c.fillStyle=col;c.beginPath();c.arc(36+i*12,50,4,0,7);c.fill()});
-  scaled(80,296,.72,()=>robot({f,mood:on(f,58,86)?'happy':'neutral'}));
-  T('the model',80,192,{size:14,color:'#6b5a48'});
-  // Serveur = le guichet de l'annuaire
-  const bx=420,by=96,bw=180,bh=204;
-  cut(bx-12,by,()=>{c.moveTo(0,0);c.lineTo(bw/2+12,-52);c.lineTo(bw+24,0);c.closePath()},'#c8553d');
-  cut(bx,by,()=>R(0,0,bw,bh,4),'#e9c46a');
-  cut(bx+18,by+14,()=>R(0,0,bw-36,44,6),'#2b2118');T('DIRECTORY',bx+bw/2,by+30,{color:'#f5c518',size:19,w:700});T('= MCP server',bx+bw/2,by+47,{color:'#fff',size:12});
-  cut(bx+40,by+80,()=>R(0,0,bw-80,70,6),'#bfe3f5');
-  cut(bx+bw/2,by+128,()=>c.arc(0,0,17,0,7),'#d9a47a');face(bx+bw/2,by+128,on(f,44,60)?'happy':'neutral',f);
-  cut(bx+30,by+148,()=>R(0,0,bw-60,10,3),'#8a5a3b');
-  // le protocole
-  c.save();c.strokeStyle=INK;c.lineWidth=2;c.setLineDash([8,7]);c.beginPath();c.moveTo(270,318);c.lineTo(420,318);c.stroke();c.restore();
-  T('MCP protocol',345,338,{size:15,color:'#fff8ec'});
-  // le MCP client va consulter l'annuaire
-  const mx=kf(f,[[0,190],[14,190],[42,392],[60,392],[86,190]]),moving=on(f,14,42)||on(f,60,86);
-  scaled(mx,298,.8,()=>person({f,walk:moving,color:'#3fa7a0',hair:'#3b2a20',mood:'happy'}));
-  T('MCP client',mx,186,{size:14,w:700});
-  if(f<60)envelope(mx+26,262,{label:f>=14?'which tools?':''});
-  else envelope(mx+26,262,{color:'#cdeccd',label:'the entries 📒'});
-  if(on(f,46,60))bubble(306,112,140,46,'Here are all\nour entries!',{tx:120,tdx:16,size:14});
-}};
-const FIELDS=[['Name','#e76f51','find_plumber',true],['When to call it','#e9a03b','leak, no water, water heater'],['What to tell it','#4f7cac','city (required) · urgent (yes/no)'],['What it answers','#5a9e6f','name · phone · availability · price']];
-SCENES.fiche={frames:104,draw(f){
-  table();
-  annuaire(16,160,196,140,1,{bars:true,hl:2});
-  T('MCP server',114,328,{size:14,color:'#fff8ec',w:700});
-  // la fiche sort de l'annuaire
-  const s=kf(f,[[0,.15],[6,1]]),cx=kf(f,[[0,160],[6,432]]),cy=kf(f,[[0,215],[6,158]]);
-  c.save();c.strokeStyle='rgba(43,33,24,.4)';c.lineWidth=1.5;c.setLineDash([5,5]);c.beginPath();
-  const ly=160+14+2*((140-24)/6)+9.6;c.moveTo(210,ly);c.lineTo(cx-192*s,cy-134*s);c.moveTo(210,ly);c.lineTo(cx-192*s,cy+134*s);c.stroke();c.restore();
-  scaled(cx,cy,s,()=>{
-    cut(-192,-134,()=>R(0,0,384,268,10),'#fffdf6');
-    cut(-192,-134,()=>R(0,0,384,36,[10,10,0,0]),'#f5c518',{shadow:false});
-    T('📒  Entry · Plumber',0,-116,{size:19,w:700});
-    FIELDS.forEach(([lab,col,val,mono],k)=>{
-      const st=10+k*16;if(f<st)return;
-      const y=-80+k*54,n=Math.floor((f-st)*4),txt=val.slice(0,n),size=mono?14:15,font=mono?MONO:HAND;
-      c.fillStyle=col;c.beginPath();c.arc(-174,y+2,5,0,7);c.fill();
-      T(lab,-162,y+2,{size:15,w:700,align:'left',color:col});
-      T(txt,-162,y+24,{size,font,align:'left'});
-      if(n<val.length){c.font=`${size}px ${font}`;T('✏️',-156+c.measureText(txt).width,y+14,{size:20})}
-      if(k<3){c.strokeStyle='#e4d6bd';c.lineWidth=1;c.beginPath();c.moveTo(-176,y+40);c.lineTo(176,y+40);c.stroke()}
-    });
+// aides 2D par-dessus la 3D : tampon, étiquette, carte de fin
+function stamp2(x,y,s,col,f,f0,size=26){if(f<f0)return;scaled(x,y,kf(f,[[f0,1.9],[f0+3,1]]),()=>{c.font=`700 ${size}px ${HAND}`;const w=c.measureText(s).width+28;c.save();c.rotate(-.14);c.strokeStyle=col;c.lineWidth=4;c.beginPath();R(-w/2,-size*.8,w,size*1.6,8);c.stroke();c.restore();T(s,0,0,{size,color:col,w:700,rot:-.14})})}
+function pill(s,x,y,o={}){c.font=`${o.w||700} ${o.size||13}px ${o.font||HAND}`;const w=c.measureText(s).width+18;cut(x-w/2,y-12,()=>R(0,0,w,24,12),o.bg||'#fffdf6',{lw:1.5});T(s,x,y,{size:o.size||13,w:o.w||700,font:o.font,color:o.color})}
+function endCard(f,f0,title,sub){if(f<f0)return;scaled(320,175,kf(f,[[f0,.3],[f0+3,1]]),()=>{cut(-150,-80,()=>R(0,0,300,160,12),'#2b2118');T(title,0,-22,{size:50,color:'#f5c518',w:700});T(sub,0,38,{size:18,color:'#fff8ec'})})}
+const at=(cam,v)=>S3.screen(v,cam);
+const AIC=['#e07b4f','#3fa7a0','#8e6bbf'],SVC=[['📒','Directory','#f5c518'],['📅','Calendar','#9ecbff'],['💳','Payments','#b5e48c']],ROWY=[2.15,1.5,.85];
+// les trois IA (à gauche) et les trois services (à droite)
+function nodes3(scene){
+  const bots=ROWY.map((y,i)=>S3.ballBot(scene,{x:-2.35,y,z:-.6,scale:.5,color:AIC[i],flap:AIC[i],label:'ABC'[i]}));
+  ROWY.forEach((y,i)=>S3.tile(scene,{x:2.35,y,z:-.6,icon:SVC[i][0],label:SVC[i][1],color:SVC[i][2],w:.8,h:.52}));
+  return bots;
+}
+
+SCENES.titre=S3.film(80,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.7,2.6,.9);
+  const bk=S3.book(scene,{x:-.15,y:t.top+.43,z:-.7,w:1.3,h:.82,entries:ENTRIES});
+  const bot=S3.ballBot(scene,{x:2.6,y:1.2,z:-.3}),lens=S3.magnifier(scene);
+  return{update(f){
+    bk.set((f-12)/10,{n:Math.max(0,Math.floor((f-22)/4)),hl:f>=54?2:-1});
+    bot.g.position.x=f<36?2.6:S3.lerp(2.6,1.3,(f-36)/14);
+    bot.update(f,{mood:f>=54?'happy':f>=36?'think':'neutral',turn:-.5});
+    lens.visible=f>=46;if(lens.visible)lens.position.copy(bk.g.localToWorld(V(S3.lerp(.62,.42,(f-46)/8),bk.lineY(2),.12)));
+    S3.aim(cam,[.15,1.45,3.7],[.15,1.15,-.6]);
+  },overlay(f){if(f>=58)stamp2(110,58,'MCP','#c0392b',f,58,30)}};
+});
+
+SCENES.probleme=S3.film(100,s=>{
+  const{scene,cam}=s,V=S3.V,k=S3.kitchen(scene);
+  const girl=S3.person(scene,{x:-.5,z:-.55,style:'pony',top:'#d4d4dc'});
+  const bot=S3.ballBot(scene,{x:.78,y:1.4,z:-.5});
+  return{update(f){
+    const panic=f<46||f>=72,sad=f>=72,z=S3.clamp01((f-72)/14);
+    k.leak(f,true,Math.min(1,.12+f*.011));
+    girl.pose(f,{pose:panic?'panic':'idle',talk:f<46,turn:panic?.12:.5});
+    bot.update(f,{mood:sad?'sad':'neutral',turn:-.45});
+    S3.aim(cam,[-.1+Math.sin(f/100*Math.PI)*.15+z*.3,1.5,3.6-z*.6],[-.15+z*.55,1.18,-.6]);
+  },overlay(f){
+    const[hx,hy]=at(cam,V(-.5,1.82,-.55)),[bx,by]=at(cam,bot.g.localToWorld(V(0,.45,0)));
+    if(on(f,2,46))bubble(clamp(hx-40,10,420),Math.max(10,hy-72),210,58,'Help, a leak!\nI need a plumber!',{tx:30,tdx:-6});
+    if(on(f,46,72))bubble(clamp(bx-150,10,410),Math.max(10,by-76),220,58,"I can write you a poem\nabout water leaks…",{tx:140,tdx:8});
+    if(f>=72){bubble(clamp(bx-150,10,410),Math.max(10,by-76),220,58,"…but I can't access\nthe directory 🤷",{tx:140,tdx:8});
+      for(let i=0;i<3;i++)T('?',bx+44+i*18,by-6+((f+i*2)%4<2?-4:4),{size:24+i*3,color:'#c0392b',w:700})}
+  }};
+});
+
+const WIGGLE=[[.3,.5],[-.4,-.3],[.6,.2],[-.2,.6],[.5,-.5],[-.6,.1],[.2,-.4],[-.5,.4],[.4,.3]],ORDER9=[0,4,8,1,5,6,2,3,7],CCOL9=['#c0392b','#2a9d8f','#e9a03b','#6a4c93','#3d6fb6','#d35d9a','#5a9e6f','#8a5a3b','#e76f51'];
+SCENES.avant=S3.film(90,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});const bots=nodes3(scene);
+  const cables=ORDER9.map((idx,m)=>{const i=Math.floor(idx/3),j=idx%3,[a,b]=WIGGLE[m];
+    return S3.cable(scene,[[-2.08,ROWY[i],-.6],[-.9,ROWY[i]+a,.1+b*.4],[.9,ROWY[j]-a,.15-b*.4],[1.93,ROWY[j],-.6]],CCOL9[m],.02)});
+  return{update(f){
+    const k=(f-4)/6;cables.forEach((cb,m)=>cb.set(k-m));
+    bots.forEach((b,i)=>b.update(f+i*5,{mood:f>=64?'sad':'neutral',turn:.3}));
+    S3.aim(cam,[0,1.5,5.4],[0,1.45,-.6],.003);
+  },overlay(f){
+    const full=clamp(Math.floor((f-4)/6),0,9);
+    pill(`custom integrations: ${full}`,320,20,{size:15});
+    if(f>=64){
+      if(f%2){const m=(f*5)%9,p=cables[m].end(.5),[x,y]=at(cam,p);T('⚡',x,y,{size:26})}
+      cut(222,150,()=>R(0,0,196,58,10),'#fffdf6');T('3 × 3 = 9  😵',320,179,{size:26,w:700});
+    }
+  }};
+});
+
+SCENES.prise=S3.film(90,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});const bots=nodes3(scene);
+  const hub=S3.group(scene,0,0,-.6);
+  S3.add(hub,S3.G.box(.5,2.1,.42),S3.mat('#2b2118',{r:.5}),0,1.5,0);
+  const face=S3.board(hub,.36,1.9,(g,w,h)=>{g.fillStyle='#2b2118';g.fillRect(0,0,w,h);['M','C','P'].forEach((l,i)=>S3.txt(g,l,w/2,h*(.25+i*.25),{size:w*.6,w:800,color:'#f5c518'}))},{y:1.5,z:.22,d:.01,glow:.25,edge:'#2b2118'});
+  const sockets=ROWY.map(y=>[-1,1].map(sd=>S3.add(hub,S3.G.box(.04,.12,.14),S3.mat('#c9c2b8'),sd*.27,y,0)));
+  const links=[];
+  ROWY.forEach((y,i)=>{
+    links.push({c:S3.cable(scene,[[-2.08,y,-.6],[-1.5,y+.12,-.45],[-.8,y-.12,-.45],[-.36,y,-.6]],'#3d3530',.022),p:S3.plug(scene),side:-1,y});
+    links.push({c:S3.cable(scene,[[1.93,y,-.6],[1.4,y+.12,-.45],[.8,y-.12,-.45],[.36,y,-.6]],'#3d3530',.022),p:S3.plug(scene),side:1,y});
   });
-  if(f>=80){const s2=kf(f,[[80,2],[83,1]]);scaled(552,92,s2,()=>{c.save();c.rotate(-.16);c.strokeStyle='#c0392b';c.lineWidth=4;c.beginPath();R(-62,-20,124,40,8);c.stroke();c.restore();T('the contract',0,0,{size:22,color:'#c0392b',w:700,rot:-.16})})}
-}};
+  links.forEach(l=>{if(l.side>0)l.p.rotation.y=Math.PI});
+  return{update(f){
+    links.forEach((l,m)=>{const t=(f-(6+m*9))/6;l.c.set(t);l.p.visible=t>0;if(t>0)l.p.position.copy(l.c.end(t))});
+    const glow=f>=64;face.material[4].emissiveIntensity=glow?(f%2?.9:.5):.25;
+    bots.forEach((b,i)=>b.update(f+i*5,{mood:glow?'happy':'neutral',turn:.3}));
+    S3.aim(cam,[0,1.5,5.4],[0,1.45,-.6],.003);
+  },overlay(f){
+    let n=0;links.forEach((l,m)=>{const st=6+m*9;if(f>=st+6){n++;if(f-st-6<3){const[x,y]=at(cam,V(l.side*.45,l.y+.18,-.6));T('click!',x,y,{size:16,color:'#c0392b',w:700})}}});
+    pill(f>=64?'3 + 3 = 6 connections ✨':`connections: ${n}`,320,20,{size:15});
+  }};
+});
+
+SCENES.acteurs=S3.film(96,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
+  S3.appWindow(scene,{x:-1.75,y:1.5,z:-1.3,w:2,h:1.55,title:'Host · the AI app'});
+  const bot=S3.ballBot(scene,{x:-2.25,y:.75,z:-.9,scale:.55});
+  const hs=S3.house(scene,{x:2.3,z:-1.25});
+  const clerk=S3.person(hs,{x:0,z:.48,style:'short',top:'#8a5a3b',hair:'#2b2118'});clerk.g.scale.setScalar(.52);clerk.g.position.y=.22;
+  S3.add(hs,S3.G.box(1,.06,.22),S3.mat('#8a5a3b'),0,.55,.58);
+  for(let x=-.6;x<1.3;x+=.25)S3.add(scene,S3.G.box(.14,.01,.05),S3.mat('#fff8ee'),x,.006,.15,{cast:false});
+  const cl=S3.person(scene,{x:-.9,z:.1,style:'short',top:'#3fa7a0',hair:'#3b2a20'});
+  const env=S3.envelope(scene);
+  return{update(f){
+    const x=kf(f,[[0,-.9],[14,-.9],[42,1.15],[60,1.15],[86,-.9]]),moving=on(f,14,42)||on(f,60,86),back=f>=60;
+    cl.g.position.x=x;cl.pose(f,{pose:'carry',walk:moving,mood:'happy',turn:moving?(back?-1.3:1.3):0});
+    env.position.set(x+(moving?(back?-.18:.18):0),1.0,.1+(moving?0:.24));env.rotation.y=moving?(back?-1.3:1.3):0;
+    env.children[0].material=S3.mat(back?'#cdeccd':'#fff3c4',{r:.8});
+    clerk.pose(f,{mood:on(f,44,60)?'happy':'neutral',pose:on(f,46,60)?'wave':'idle',talk:on(f,46,60)});
+    bot.update(f,{mood:on(f,58,86)?'happy':'neutral',turn:.4});
+    S3.aim(cam,[.15,1.6,6.6],[.15,1.15,-.8],.003);
+  },overlay(f){
+    const x=kf(f,[[0,-.9],[14,-.9],[42,1.15],[60,1.15],[86,-.9]]);
+    const[lx,ly]=at(cam,V(x,1.95,.1));pill('MCP client',lx,ly);
+    if(f>=14){const[ex,ey]=at(cam,V(x,.82,.1));pill(f>=60?'the entries 📒':'which tools?',ex,ey,{size:12,w:500})}
+    const[mx,my]=at(cam,V(-2.25,1.3,-.9));pill('the model',mx,my,{size:12,w:500});
+    const[px,py]=at(cam,V(.3,.02,.15));pill('MCP protocol',px,py+14,{size:12});
+    if(on(f,46,60)){const[cx,cy]=at(cam,V(2.3,1.55,-.7));bubble(cx-160,cy-60,140,46,'Here are all\nour entries!',{tx:118,tdx:14,size:14})}
+  }};
+});
+
+const FIELDS3=[['Name','#e76f51','find_plumber',true],['When to call it','#e9a03b','leak, no water, water heater'],['What to tell it','#4f7cac','city (required) · urgent (yes/no)'],['What it answers','#5a9e6f','name · phone · availability · price']];
+SCENES.fiche=S3.film(104,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,-1.7,-.7,1.6,.8);
+  const bk=S3.book(scene,{x:-1.7,y:t.top+.33,z:-.7,w:1.0,h:.62,open:1});bk.set(1,{bars:true,hl:2});
+  const card=S3.board(scene,2.3,1.7,null,{d:.05,res:400});
+  return{update(f){
+    card.position.set(kf(f,[[0,4.5],[6,.55]]),1.45,-.5);card.rotation.y=-.12;
+    const typed=FIELDS3.map(([,,v],k)=>f<10+k*16?-1:Math.min(v.length,Math.floor((f-10-k*16)*4)));
+    card.tex.redraw((g,W,H)=>{
+      g.fillStyle='#fffdf6';g.fillRect(0,0,W,H);g.fillStyle='#f5c518';g.fillRect(0,0,W,H*.14);
+      S3.txt(g,'📒  Entry · Plumber',W/2,H*.07,{size:H*.06,w:800});
+      FIELDS3.forEach(([lab,col,val,mono],k)=>{if(typed[k]<0)return;const y=H*(.24+k*.2);
+        g.fillStyle=col;g.beginPath();g.arc(W*.06,y,H*.016,0,7);g.fill();
+        S3.txt(g,lab,W*.09,y,{size:H*.05,w:800,color:col,align:'left'});
+        const s=val.slice(0,typed[k]),font=mono?S3.MONOF:S3.HANDF;S3.txt(g,s,W*.09,y+H*.075,{size:H*.055,font,align:'left'});
+        if(typed[k]<val.length){g.font=`500 ${H*.055}px ${font}`;S3.txt(g,'✏️',W*.1+g.measureText(s).width,y+H*.06,{size:H*.06})}
+        if(k<3){g.fillStyle='#ece6d8';g.fillRect(W*.05,y+H*.13,W*.9,3)}});
+      if(f>=80){g.save();g.translate(W*.78,H*.25);g.rotate(-.14);S3.rr(g,-W*.15,-H*.05,W*.3,H*.1,14,null,'#c0392b',8);S3.txt(g,'the contract',0,0,{size:H*.055,w:800,color:'#c0392b',font:S3.HANDF});g.restore()}
+    },typed.join(',')+(f>=80));
+    S3.aim(cam,[-.4,1.45,5.2],[-.4,1.2,-.7],.003);
+  },overlay(f){
+    if(f<6)return;const[ax,ay]=at(cam,bk.g.localToWorld(V(.3,bk.lineY(2),.05)));
+    for(const cy of[-.85,.85]){const[bx,by]=at(cam,card.localToWorld(V(-1.15,cy,0)));c.save();c.strokeStyle='rgba(43,33,24,.4)';c.lineWidth=1.5;c.setLineDash([5,5]);c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();c.restore()}
+    const[lx,ly]=at(cam,V(-1.7,.05,-.3));pill('MCP server',lx,ly+16);
+  }};
+});
+
 const STAGES=[0,20,36,60,80,100];
-SCENES.scenario={frames:132,onFrame(f,slide){const s=STAGES.filter(x=>f>=x).length-1;slide.querySelectorAll('.steps li').forEach((li,i)=>{li.classList.toggle('on',i===s);li.classList.toggle('done',i<s)})},
-draw(f){
-  table();
-  const open=kf(f,[[60,0],[66,1]]),searching=on(f,66,80),line=searching?Math.floor((f-66)/2)%6:-1,hl=f>=76?2:line;
-  annuaire(424,160,196,140,open,{bars:true,hl});
-  if(searching||on(f,76,82)){const step=(140-24)/6,i=f>=76?2:line;loupe(565,160+14+i*step+step/2,18)}
-  scaled(80,300,.92,()=>person({f,mood:f<100?'panic':'happy',arms:f<20?'up':f>=104?'wave':'',hair:'#5b3a29'}));
-  scaled(270,300,1,()=>robot({f,mood:on(f,20,60)?'think':f>=100?'happy':'neutral'}));
-  if(on(f,0,20))bubble(18,34,236,58,'Water leak! A plumber\nfree tonight in Lyon?',{tx:46,tdx:4});
-  T('MCP server (directory)',522,328,{size:14,color:'#fff8ec',w:700});
-  if(on(f,20,36))bubble(166,34,214,58,'Found in the directory:\nfind_plumber 📒',{tx:96,size:14});
-  if(on(f,36,60))envelope(kf(f,[[36,320],[58,520]]),100,{label:'find_plumber(\n city="Lyon", urgent=yes)',mono:true,size:11});
-  if(on(f,60,80))T(['searching','searching .','searching ..','searching ...'][f%4],520,128,{size:16});
-  if(on(f,80,100))envelope(kf(f,[[80,520],[98,320]]),100,{color:'#cdeccd',label:'3 results ✓',size:13});
-  if(f>=100)bubble(120,28,300,64,'Dupont Plumbing · ★ 4.8\nfree at 7pm. Shall I book?',{tx:150});
-}};
-SCENES.fin={frames:84,draw(f){
-  table();pipe();
-  if(f<36)for(let k=0;k<3;k++){const y=114+((f*14+k*62)%186);if(y<296)drop(151,y)}
-  puddle(150,kf(f,[[0,80],[36,80],[60,40]]));
-  scaled(70,300,1,()=>person({f,mood:f>=36?'happy':'panic',arms:f>=40&&f<56?'wave':'',hair:'#5b3a29'}));
-  const px=kf(f,[[0,720],[20,232]]),fixing=on(f,20,36);
-  cut(px+30,282,()=>R(0,0,40,18,3),'#c0392b');
-  scaled(px,300,1,()=>person({f,walk:f<20,color:'#2f5d8a',overalls:'#24476b',cap:'#c0392b',mood:'happy',arms:fixing?'wave':''}));
-  T('Dupont Plumbing',px,166,{size:13,w:700});
-  if(fixing){cut(176,96,()=>R(-4,-22,8,40,3),'#7d8a93',{rot:f%2?.5:-.2});T(f%2?'tap':'tap!',196,82,{size:15,color:'#c0392b'})}
-  if(on(f,38,58))bubble(30,40,170,46,'Thanks MCP! 🙌',{tx:30,size:17});
-  if(f>=58){const s=kf(f,[[58,.3],[61,1]]);scaled(320,175,s,()=>{cut(-150,-80,()=>R(0,0,300,160,12),'#2b2118');T('THE END',0,-22,{size:52,color:'#f5c518',w:700});T('Model Context Protocol 🔌',0,38,{size:19,color:'#fff8ec'})})}
-}};
+SCENES.scenario=S3.film(132,s=>{
+  const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,1.75,-.7,1.6,.8);
+  const bk=S3.book(scene,{x:1.75,y:t.top+.33,z:-.7,w:1.0,h:.62});
+  const girl=S3.person(scene,{x:-1.8,z:-.4,style:'pony',top:'#d4d4dc'});
+  const bot=S3.ballBot(scene,{x:-.45,y:1.35,z:-.4});
+  const env=S3.envelope(scene),lens=S3.magnifier(scene);
+  return{update(f){
+    const searching=on(f,66,80),line=searching?Math.floor((f-66)/2)%6:-1,hl=f>=76?2:line;
+    bk.set((f-60)/6,{bars:true,hl});
+    girl.pose(f,{pose:f<20?'panic':f>=104?'wave':'idle',mood:f<100?'panic':'happy',talk:f<20,turn:.35});
+    bot.update(f,{mood:on(f,20,60)?'think':f>=100?'happy':'neutral',turn:on(f,36,100)?.5:-.3});
+    const go=on(f,36,60),back=on(f,80,100);env.visible=go||back;
+    if(go)env.position.set(S3.lerp(-.2,1.35,(f-36)/22),1.75+Math.sin((f-36)/22*Math.PI)*.25,-.4);
+    if(back)env.position.set(S3.lerp(1.35,-.2,(f-80)/18),1.75+Math.sin((f-80)/18*Math.PI)*.25,-.4);
+    env.children[0].material=S3.mat(back?'#cdeccd':'#fff3c4',{r:.8});
+    lens.visible=searching||on(f,76,82);if(lens.visible)lens.position.copy(bk.g.localToWorld(V(.32,bk.lineY(f>=76?2:line),.12)));
+    S3.aim(cam,[0,1.5,4.9],[0,1.15,-.6],.003);
+  },overlay(f){
+    const[hx,hy]=at(cam,V(-1.8,1.85,-.4)),[bx,by]=at(cam,bot.g.localToWorld(V(0,.45,0)));
+    if(on(f,0,20))bubble(clamp(hx-40,10,400),Math.max(8,hy-70),236,58,"Water leak! A plumber\nfree tonight in Lyon?",{tx:40,tdx:4});
+    if(on(f,20,36))bubble(clamp(bx-110,10,400),Math.max(8,by-70),230,58,'Found in the directory:\nfind_plumber 📒',{tx:110,size:14});
+    if(env.visible){const[ex,ey]=at(cam,env.position.clone().add(V(0,-.22,0)));pill(f<60?'find_plumber(city="Lyon", urgent=yes)':'3 results ✓',ex,ey,{size:f<60?10:12,w:500,font:f<60?MONO:HAND})}
+    if(on(f,60,80)){const[sx,sy]=at(cam,V(1.75,1.75,-.7));pill(['searching','searching .','searching ..','searching ...'][f%4],sx,sy)}
+    if(f>=100)bubble(clamp(bx-150,10,330),Math.max(8,by-76),300,64,'Dupont Plumbing · ★ 4.8\nfree at 7pm. Shall I book?',{tx:150});
+    const[lx,ly]=at(cam,V(1.75,.05,-.3));pill('MCP server (directory)',lx,ly+16);
+  }};
+},{onFrame(f,slide){const st=STAGES.filter(x=>f>=x).length-1;slide.querySelectorAll('.steps li').forEach((li,i)=>{li.classList.toggle('on',i===st);li.classList.toggle('done',i<st)})}});
+
+SCENES.fin=S3.film(84,s=>{
+  const{scene,cam}=s,V=S3.V,k=S3.kitchen(scene);
+  const girl=S3.person(scene,{x:.15,z:-.4,style:'pony',top:'#d4d4dc'});
+  const plumber=S3.person(scene,{x:3,z:-.7,style:'short',top:'#2f5d8a',overalls:'#24476b',cap:'#c0392b',hair:'#3b2a20'});
+  const bot=S3.ballBot(scene,{x:1.2,y:1.35,z:-.4});
+  const box=S3.toolbox(scene,{x:-.55,z:-.75}),wr=S3.wrench(scene);wr.position.set(-1.38,1.18,-1.66);
+  return{update(f){
+    const fixing=on(f,20,36),px=kf(f,[[0,3],[20,-.95]]);
+    k.leak(f,f<36,kf(f,[[0,.9],[36,.9],[60,.35]]));
+    plumber.g.position.x=px;plumber.pose(f,{pose:f<20?'walk':fixing?'fix':'idle',mood:'happy',turn:f<20?-1.4:-.9});
+    box.visible=f>=20;wr.visible=fixing;wr.rotation.z=f%2?.5:-.2;
+    girl.pose(f,{pose:f>=40&&f<56?'wave':f<20?'panic':'idle',mood:f>=36?'happy':'panic',turn:-.2});
+    bot.update(f,{mood:f>=36?'happy':'neutral',turn:-.4});
+    S3.aim(cam,[-.15,1.5,4.3],[-.3,1.15,-.8],.003);
+  },overlay(f){
+    const px=kf(f,[[0,3],[20,-.95]]),[lx,ly]=at(cam,V(px,2.05,-.7));if(f<58)pill('Dupont Plumbing',lx,ly,{size:12});
+    if(on(f,20,36)){const[tx,ty]=at(cam,V(-1.2,1.5,-1.6));T(f%2?'tap':'tap!',tx,ty,{size:16,color:'#c0392b',w:700})}
+    const[hx,hy]=at(cam,V(.15,1.85,-.4));if(on(f,38,58))bubble(clamp(hx-30,10,440),Math.max(8,hy-62),170,46,'Thanks MCP! 🙌',{tx:30,size:17});
+    endCard(f,58,'THE END','Model Context Protocol 🔌');
+  }};
+});
 
 /* ---- lecteur ---- */
 class Reel{
