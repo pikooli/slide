@@ -1,0 +1,49 @@
+
+:root{--ink:#26251f;--paper:#f7f6f2;--accent:#6d5bd0;--muted:#6b6a63;--line:#e2e0d6}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1c1713;color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);height:min(56.25vw,100vh);container-type:size;background:var(--paper);overflow:hidden}
+.slide{position:absolute;inset:0;display:grid;grid-template-columns:38% 1fr;gap:4cqw;align-items:center;padding:4.5cqw 5cqw 7cqw;opacity:0;visibility:hidden;transition:opacity .35s}
+.slide.active{opacity:1;visibility:visible}
+.kicker{font-family:'Patrick Hand',cursive;font-size:1.9cqw;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.8cqw}
+h1{font-size:4.4cqw;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:3cqw;line-height:1.1;font-weight:800;letter-spacing:-.015em}
+p,li,dd{font-size:1.55cqw;line-height:1.45}
+.lead{margin-top:1.6cqw;color:var(--muted);font-size:1.75cqw}
+.byline{margin-top:1.2cqw;font-size:1cqw;color:var(--muted);opacity:.8}
+.byline a{color:inherit}
+b{font-weight:800}
+
+
+/* conclusion */
+blockquote{margin-top:1.6cqw;font-family:'Patrick Hand',cursive;font-size:1.9cqw;line-height:1.3;border-left:.5cqw solid var(--accent);padding-left:1.4cqw}
+/* nav */
+.nav{position:absolute;left:5cqw;right:5cqw;bottom:2.2cqw;display:flex;align-items:center;gap:1.4cqw;font-family:'Patrick Hand',cursive;font-size:1.4cqw;color:var(--muted)}
+.nav button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:99px;width:2.6cqw;height:2.6cqw;font-size:1.3cqw;cursor:pointer}
+.nav button:hover{background:#ebe8de}
+/* volume : curseur vertical qui apparaît au survol du bouton son */
+.vol{position:relative;display:flex}
+.volpop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:.7cqw;display:none}
+.vol:hover .volpop,.vol:focus-within .volpop{display:block}
+.volbox{position:relative;width:2.8cqw;height:10cqw;background:#fffdf6;border:1px solid var(--line);border-radius:99px;box-shadow:0 .6cqw 1.6cqw rgba(40,20,0,.18)}
+#volume{position:absolute;left:50%;top:50%;width:7.6cqw;margin:0;transform:translate(-50%,-50%) rotate(-90deg);-webkit-appearance:none;appearance:none;height:.45cqw;border-radius:9px;cursor:pointer;background:linear-gradient(90deg,var(--accent) var(--p,60%),var(--line) var(--p,60%))}
+#volume::-webkit-slider-thumb{-webkit-appearance:none;width:1.3cqw;height:1.3cqw;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+#volume::-moz-range-thumb{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.nav .lang{width:auto;padding:0 .9cqw;font-family:Inter,system-ui,sans-serif;font-size:1cqw;font-weight:800;letter-spacing:.05em}
+body.en .fr,body:not(.en) .en{display:none!important}
+.bar{flex:1;height:.35cqw;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.hint{margin-top:2.4cqw;font-family:'Patrick Hand',cursive;font-size:1.5cqw;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.slide,.bar i{transition:none}}
+
+[hidden]{display:none}
+
+.slide h2{font-size:3.26cqw;line-height:1.08;text-wrap:balance}
+.slide blockquote{white-space:pre-line;font-family:Inter,system-ui,sans-serif;font-size:1.53cqw;line-height:1.45}
+
+body[data-app="github"]{--accent:#85522f}
+body[data-app="vercel"]{--accent:#08735e}
+
+.slide.summary blockquote{font-family:'Patrick Hand',cursive;font-size:1.9cqw;line-height:1.3}
+.summary ul{padding-left:1.3em;display:grid;gap:.9cqw;margin-top:1.8cqw}
+.summary li::marker{color:var(--accent)}

@@ -4,6 +4,9 @@ HTML presentations in French and English, available online via GitHub Pages.
 
 | Presentation | Link | Folder |
 |---|---|---|
+| **Linear for marketing**. The webinar starts at noon and registration is broken. Who’s fixing the link? | [Open](https://pikooli.github.io/slide/linear/) | [`linear/`](linear/) |
+| **GitHub for marketing**. Two advisers edit the president’s speech. How do both edits reach the podium? | [Open](https://pikooli.github.io/slide/github/) | [`github/`](github/) |
+| **Vercel for marketing**. How can Romy preview the spring window display before shoppers see it? | [Open](https://pikooli.github.io/slide/vercel/) | [`vercel/`](vercel/) |
 | **MCP explained with a phone directory**: what an MCP is, illustrated with small 3D films (with music). | [Open](https://pikooli.github.io/slide/mcp/) | [`mcp/`](mcp/) |
 | **The FAQ powered by Notion** (Hiway): how the FAQ goes from Notion straight into the app, with 3D films. | [Open](https://pikooli.github.io/slide/notion-support/) | [`notion-support/`](notion-support/) |
 | **Agentic AI, explained**: an agent that makes its own decisions, uses front and back-end tools, and reaches email, SMS and platforms through MCP. With 3D films and music. | [Open](https://pikooli.github.io/slide/agentic-ai/) | [`agentic-ai/`](agentic-ai/) |

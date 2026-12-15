@@ -36,18 +36,7 @@ ol.steps li.done{opacity:.75}
 ol.steps li.on{opacity:1;color:var(--accent);font-weight:700}
 ol.steps li.on::before{background:var(--accent);color:#fff}
 
-/* bobine stop-motion */
-.reel{position:relative;background:#151210;padding:2cqw 1.2cqw 0;border-radius:1cqw;box-shadow:0 1.2cqw 3cqw rgba(40,20,0,.28)}
-.reel::before,.reel::after{content:"";position:absolute;left:1.2cqw;right:1.2cqw;height:.75cqw;background:repeating-linear-gradient(90deg,#3b322a 0 1cqw,transparent 1cqw 2.2cqw);border-radius:2px}
-.reel::before{top:.62cqw}.reel::after{bottom:.62cqw}
-.reel canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:.3cqw;cursor:pointer;background:#efe4cf}
-.reel figcaption{display:flex;align-items:center;gap:.9cqw;color:#e9dcc3;font-family:'Patrick Hand',cursive;font-size:1.35cqw;padding:.7cqw 0 2cqw}
-.reel button{background:none;border:1px solid #6b5a48;color:#e9dcc3;border-radius:99px;width:2.5cqw;height:2.5cqw;font-size:1.1cqw;cursor:pointer;display:grid;place-items:center}
-.reel button:hover{border-color:#e9dcc3}
-.reel .fc{min-width:5.5cqw;text-align:right;font-variant-numeric:tabular-nums}
-.seek{flex:1;-webkit-appearance:none;appearance:none;height:.45cqw;border-radius:9px;cursor:pointer;background:linear-gradient(90deg,var(--accent) var(--p,0%),#4a3f36 var(--p,0%))}
-.seek::-webkit-slider-thumb{-webkit-appearance:none;width:1.3cqw;height:1.3cqw;border-radius:50%;background:#f6efe2;border:2px solid var(--accent)}
-.seek::-moz-range-thumb{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#f6efe2;border:2px solid var(--accent)}
+
 
 /* slide code */
 .slide.code{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;row-gap:2cqw}
@@ -77,6 +66,7 @@ body.en .fr,body:not(.en) .en{display:none!important}
 .bar{flex:1;height:.35cqw;background:var(--line);border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 </style>
+<link rel="stylesheet" href="../shared/reel.css">
 </head>
 <body>
 <main class="deck">
@@ -282,6 +272,7 @@ mcp.run()</pre>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../shared/reel.js"></script>
 <script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
