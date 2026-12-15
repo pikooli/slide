@@ -197,13 +197,13 @@ body.en .fr,body:not(.en) .en{display:none!important}
 <script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
-const W=640,H=360,FPS=8,INK='#2b2118';
+const W=640,H=360,INK='#2b2118';
 const HAND='"Patrick Hand","Chalkboard SE","Comic Sans MS",cursive';
 const MONO='"JetBrains Mono",ui-monospace,Menlo,monospace';
 let c,_s=1;
 const seed=n=>{_s=(Math.abs(n|0)%2147483646)+1};
 const rnd=()=>{_s=_s*16807%2147483647;return(_s-1)/2147483646};
-const J=(a=1)=>(rnd()*2-1)*a;
+const J=(a=1)=>0; // plus de tremblement stop-motion : les films 3D bougent en continu
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const on=(f,a,b=1e9)=>f>=a&&f<b;
 function kf(f,k){if(f<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++){const[f1,v1]=k[i],[f0,v0]=k[i-1];if(f<=f1)return v0+(v1-v0)*(f-f0)/(f1-f0)}return k[k.length-1][1]}
@@ -407,13 +407,13 @@ const SUP={style:'bob',top:'#4f7cac',hair:'#5b3a29'},DEV={style:'short',top:'#3a
 // le doigt qui vient cliquer sur la pastille : de f0 à f1 il monte, puis appuie
 function tapChip(f,f0,f1,x,y){if(!on(f,f0,f1+6))return;pointer(kf(f,[[f0,x+70],[f1,x+4]]),kf(f,[[f0,372],[f1,y+20]])+(on(f,f1,f1+3)?3:0))}
 
-SCENES.cover=S3.film(90,s=>{
+SCENES.cover=S3.film([[1,26],[1.65,40],[2.85,62],[4.05,90]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.6,2.6,.9);
   const lap=S3.laptop(scene,{x:-.5,y:t.top,z:-.5});lap.scale.setScalar(1.7);
   const ph=S3.phone(scene,{x:.9,y:t.top+.4,z:-.65});ph.scale.setScalar(1.2);ph.rotation.x=-.08;
   S3.add(scene,S3.G.box(.3,.5,.05),S3.mat('#5a5048'),.9,t.top+.25,-.78).rotation.x=.35;
   const mini=S3.board(scene,.2,.26,paintMini,{d:.01});
-  return{update(f){
+  return{update(f,motion){
     const n=clamp(Math.floor((f-4)/3),0,9),st=f>=40?'Published':'Draft';
     lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Reset your password',n,heading:true,callout:n>2,status:st}),n+st);
     const art=kf(f,[[52,0],[58,1]]);ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Reset your password'),art);
@@ -428,7 +428,7 @@ SCENES.cover=S3.film(90,s=>{
   }};
 });
 
-SCENES.before=S3.film(128,s=>{
+SCENES.before=S3.film([[.18,8],[1.25,20],[5.55,104],[7,128]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const tl=S3.table(scene,-1.1,-.6,1.1,.8),tr=S3.table(scene,1.1,-.6,1.1,.8);
   const lapL=S3.laptop(scene,{x:-1.05,y:tl.top,z:-.6});lapL.scale.setScalar(1.3);lapL.rotation.y=-.15;
@@ -438,13 +438,13 @@ SCENES.before=S3.film(128,s=>{
   const env=S3.envelope(scene);env.scale.setScalar(1.4);
   const TRIPS=[[18,34,1,'ticket','#fff3c4'],[56,70,-1,'fix this?',RED_L],[72,86,1,'v2','#fff3c4']];
   const trip=f=>TRIPS.find(([a,b])=>on(f,a,b+2));
-  return{update(f){
+  return{update(f,motion){
     const day=Math.min(9,1+Math.floor(f/14));cal.tex.redraw((g,W,H)=>paintCal(g,W,H,day),day);clk.tick(f);
     const panic=on(f,56,104),coding=on(f,36,56)||on(f,88,104);
-    sup.pose(f,{pose:panic?'panic':f>=104?'wave':'idle',mood:panic?'panic':f>=104?'happy':'neutral',talk:on(f,8,20)||f>=104,turn:.5});
-    dev.pose(f+5,{pose:coding?'type':'idle',turn:-.5});
+    sup.pose(motion,{pose:panic?'panic':f>=104?'wave':'idle',mood:panic?'panic':f>=104?'happy':'neutral',talk:on(f,8,20)||f>=104,turn:.5});
+    dev.pose(motion+5,{pose:coding?'type':'idle',turn:-.5});
     const nl=Math.min(6,Math.floor(f/2));lapL.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Article',n:nl,heading:true,status:'Draft'}),nl);
-    const nc=coding?Math.floor((f%20)/3):f>=104?6:2;lapR.screen.tex.redraw((g,W,H)=>paintCode(g,W,H,nc),nc);
+    const nc=coding?Math.floor(((f|0)%20)/3):f>=104?6:2;lapR.screen.tex.redraw((g,W,H)=>paintCode(g,W,H,nc),nc);
     const tp=trip(f);env.visible=!!tp;
     if(tp){const[a,b,d,,col]=tp,k=S3.clamp01((f-a)/(b-a));env.position.set(S3.lerp(-.95*d,.95*d,k),1.35+Math.sin(k*Math.PI)*.22,-.1);env.rotation.z=Math.sin(k*Math.PI*2)*.2;env.children[0].material=S3.mat(col,{r:.8})}
     S3.aim(cam,[0,1.45,5.3],[0,1.22,-.6],.003);
@@ -453,26 +453,26 @@ SCENES.before=S3.film(128,s=>{
     const[hx,hy]=at(cam,V(-2.0,1.95,-.45));
     if(on(f,8,20))bubble(clamp(hx-30,8,470),Math.max(8,hy-66),150,42,'Article ready!',{tx:30,size:15});
     if(f>=104)bubble(clamp(hx-30,8,470),Math.max(8,hy-66),160,44,'Finally… 😮‍💨',{tx:30,size:16});
-    if((on(f,36,56)||on(f,88,104))&&f%4<2){const[tx,ty]=at(cam,V(1.05,1.45,-.7));T('tap tap',tx,ty,{size:15,color:'#6b5a48',w:700})}
+    if((on(f,36,56)||on(f,88,104))&&(f|0)%4<2){const[tx,ty]=at(cam,V(1.05,1.45,-.7));T('tap tap',tx,ty,{size:15,color:'#6b5a48',w:700})}
     stamp(320,170,'days later…',RED,f,106,22);
     const[ax,ay]=at(cam,V(-2.0,0,-.2)),[bx,by]=at(cam,V(2.0,0,-.2));
     pill('SUPPORT',ax,Math.min(345,ay+6),{size:13});pill('DEVELOPER',bx,Math.min(345,by+6),{size:13});
   }};
 });
 
-SCENES.now=S3.film(96,s=>{
+SCENES.now=S3.film([[.9,22],[1.45,32],[2.65,54],[4.35,96]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.6,2.6,.9);
   const lap=S3.laptop(scene,{x:-.55,y:t.top,z:-.5});lap.scale.setScalar(1.6);lap.rotation.y=.12;
   const ph=S3.phone(scene,{x:.9,y:t.top+.4,z:-.65});ph.scale.setScalar(1.2);ph.rotation.x=-.08;
   S3.add(scene,S3.G.box(.3,.5,.05),S3.mat('#5a5048'),.9,t.top+.25,-.78).rotation.x=.35;
   const sup=S3.person(scene,{x:-1.75,z:-.35,...SUP});
   const mini=S3.board(scene,.2,.26,paintMini,{d:.01});
-  return{update(f){
+  return{update(f,motion){
     const n=clamp(Math.floor(f/3),0,9),st=f>=32?'Published':'Draft';
     lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Invoices',n,heading:true,status:st}),n+st);
     const art=kf(f,[[44,0],[50,1]]);ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Invoices'),art);
     mini.visible=on(f,34,46);if(mini.visible)fly(mini,[-.35,1.35,-.6],[.9,1.25,-.5],(f-34)/12,.4);
-    sup.pose(f,{pose:f<22?'type':f<34?'point':on(f,56,76)?'wave':'idle',mood:f>=54?'happy':'neutral',turn:on(f,56,76)?.1:.55});
+    sup.pose(motion,{pose:f<22?'type':f<34?'point':on(f,56,76)?'wave':'idle',mood:f>=54?'happy':'neutral',turn:on(f,56,76)?.1:.55});
     S3.aim(cam,[-.3,1.45,4.2],[-.3,1.15,-.6],.003);
   },overlay(f){
     const[cx,cy]=at(cam,chipAt(lap.screen,.56,.36));tapChip(f,22,30,cx,cy);
@@ -484,7 +484,7 @@ SCENES.now=S3.film(96,s=>{
   }};
 },{onFrame:syncSteps([0,28,44])});
 
-SCENES.wins=S3.film(100,s=>{
+SCENES.wins=S3.film([[.1,4],[1.45,34],[2.8,64],[4.6,100]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const X=[-1.8,0,1.8],ST=[4,34,64],CARDS=[['0','lines of code'],['↑','faster releases'],['=','same tool']];
   // chaque carte : un panneau sur pied + ses accessoires (p) qui apparaissent après le panneau
@@ -512,7 +512,7 @@ SCENES.wins=S3.film(100,s=>{
   const lap=S3.laptop(cards[2].p,{x:0,y:t3.top,z:.38});
   lap.screen.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Help center',n:6,heading:true,status:'Published'}));
   const rpos=k=>{const t=(k*.06)%1;return[-.55+t*1.1,.25+t*.7]};
-  return{update(f){
+  return{update(f,motion){
     cards.forEach(({g,b,i,p})=>{
       const s0=ST[i],k=f-s0;g.visible=f>=s0;if(!g.visible)return;
       g.scale.setScalar(kf(f,[[s0,.2],[s0+3,1.06],[s0+5,1]]));
@@ -525,9 +525,9 @@ SCENES.wins=S3.film(100,s=>{
           if(chk){c2.fillStyle=GREEN;c2.beginPath();c2.arc(W*.84,H*.37,H*.13,0,7);c2.fill();S3.txt(c2,'✓',W*.84,H*.38,{size:H*.16,w:800,color:'#fff'})}}
       },`${show}|${chk}`);
     });
-    dev.pose(f,{pose:'idle',mood:'happy',turn:.25});
+    dev.pose(motion,{pose:'idle',mood:'happy',turn:.25});
     const k2=f-ST[1]-5;
-    if(k2>=0){const[x,y]=rpos(k2);rk.position.set(x,y,.45);rk.rotation.z=-.5;flame.scale.y=f%2?1.2:.8;
+    if(k2>=0){const[x,y]=rpos(k2);rk.position.set(x,y,.45);rk.rotation.z=-.5;flame.scale.y=(f|0)%2?1.2:.8;
       puffs.forEach((p,j)=>{const[px,py]=rpos(Math.max(0,k2-2-j*2));p.position.set(px-.04,py-.2,.4);p.scale.setScalar(.6+j*.35);p.visible=k2>2+j*2})}
     S3.aim(cam,[0,1.4,5.4],[0,1.3,-.6],.003);
   },overlay(f){
@@ -536,18 +536,18 @@ SCENES.wins=S3.film(100,s=>{
   }};
 });
 
-SCENES.ai=S3.film(116,s=>{
+SCENES.ai=S3.film([[1.55,28],[3,60],[4.25,84],[4.7,92],[6,116]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);
   const sup=S3.person(scene,{x:-2.15,z:-.35,...SUP});
   const b1=S3.ballBot(scene,{x:-1.2,y:1.55,z:-.45,scale:.75});
   const b2=S3.ballBot(scene,{x:-.35,y:1.15,z:-.45,scale:.66,color:'#5b6b7a',flap:'#3e4a56'});
   const page=easel(scene,1.75,1.6,{x:1.3,y:1.5,z:-.8});page.rotation.y=-.12;
-  return{update(f){
+  return{update(f,motion){
     const typing=on(f,28,80),done=f>=84,n=clamp(Math.floor((f-28)/3),0,12),st=done?'Published':'Draft',fmt=f>=62;
     page.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Invoices FAQ',n,heading:true,callout:fmt,status:st,step:.062}),n+st+fmt);
-    sup.pose(f,{pose:on(f,88,104)?'wave':'idle',mood:done?'happy':'neutral',talk:on(f,2,28),turn:on(f,2,28)?.1:.45});
+    sup.pose(motion,{pose:on(f,88,104)?'wave':'idle',mood:done?'happy':'neutral',talk:on(f,2,28),turn:on(f,2,28)?.1:.45});
     const mood=typing?'think':done?'happy':'neutral';
-    b1.update(f,{mood,turn:.35});b2.update(f+9,{mood,turn:.35});
+    b1.update(motion,{mood,turn:.35});b2.update(motion+9,{mood,turn:.35});
     S3.aim(cam,[-.1,1.5,5.3],[-.1,1.3,-.6],.003);
   },overlay(f){
     const typing=on(f,28,80);
@@ -556,7 +556,7 @@ SCENES.ai=S3.film(116,s=>{
     const bots=[b1,b2].map(b=>at(cam,b.g.position.clone()));
     if(typing){const[tx,ty]=at(cam,page.localToWorld(V(-.4,.1,0)));
       bots.forEach(([bx,by],i)=>{const k=((f+i*4)%8)/8;T('✨',bx+(tx-bx)*k,by+(ty-by)*k-Math.sin(k*Math.PI)*24,{size:22-i*2})});
-      if(f%4<2)bots.forEach(([bx,by],i)=>T('tap',bx,by-(i?40:46),{size:13,color:'#6b5a48',w:700}))}
+      if((f|0)%4<2)bots.forEach(([bx,by],i)=>T('tap',bx,by-(i?40:46),{size:13,color:'#6b5a48',w:700}))}
     const[px,py]=at(cam,page.localToWorld(V(0,.8,0)));
     if(on(f,60,78))pill('formatting ✨',px,py-16,{size:15,color:GREEN_D});
     const[cx,cy]=at(cam,chipAt(page,1.75,1.6));
@@ -568,18 +568,18 @@ SCENES.ai=S3.film(116,s=>{
 });
 
 const KBP=[[-2.35,'#e76f51','Sales',-4.6,'bob','#5b3a29'],[-1.3,'#4f7cac','Ops',-4.6,'short','#2b2118'],[1.3,'#8e6bbf','Product',4.6,'pony','#c8553d'],[2.35,GREEN,'Support',4.6,'bob','#3b2a20']];
-SCENES.kb=S3.film(104,s=>{
+SCENES.kb=S3.film([[.75,16],[2.2,48],[2.75,60],[4,80],[5.6,104]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);
   const kb=easel(scene,1.65,1.8,{x:0,y:1.6,z:-1.0});
   const ppl=KBP.map(([x,top,,from,style,hair])=>S3.person(scene,{x:from,z:-.35,style,top,hair}));
   const px=(k,f)=>kf(f,[[0,KBP[k][3]],[16,KBP[k][0]]]);
-  return{update(f){
+  return{update(f,motion){
     const extra=on(f,84,104);
     kb.tex.redraw((g,W,H)=>paintPage(g,W,H,{title:'Knowledge base',ts:.068,n:extra?11:10,heading:true,mark:extra?10:-1,step:.062}),extra);
     ppl.forEach((p,k)=>{
       const x=px(k,f),left=KBP[k][0]<0,walk=f<16;p.g.position.x=x;
       const pose=walk?'walk':(k===0&&on(f,48,60))||(k===3&&on(f,78,92))?'point':'idle';
-      p.pose(f+k*4,{pose,walk,mood:k===0&&on(f,60,80)?'panic':'happy',turn:walk?(left?1.4:-1.4):(left?.45:-.45)});
+      p.pose(motion+k*4,{pose,walk,mood:k===0&&on(f,60,80)?'panic':'happy',turn:walk?(left?1.4:-1.4):(left?.45:-.45)});
     });
     S3.aim(cam,[0,1.5,5.8],[0,1.3,-.6],.003);
   },overlay(f){
@@ -598,7 +598,7 @@ SCENES.kb=S3.film(104,s=>{
   }};
 });
 
-SCENES.impact=S3.film(100,s=>{
+SCENES.impact=S3.film([[3.35,64],[5,100]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   S3.add(scene,S3.G.box(3.5,.012,3.6),S3.mat('#e3a08f'),-1.78,.006,-.3,{cast:false});
   S3.add(scene,S3.G.box(3.5,.012,3.6),S3.mat('#9fd2b4'),1.78,.006,-.3,{cast:false});
@@ -613,52 +613,22 @@ SCENES.impact=S3.film(100,s=>{
   const ph=S3.phone(scene,{x:2.4,y:t.top+.34,z:-.65});ph.rotation.x=-.08;
   S3.add(scene,S3.G.box(.26,.42,.05),S3.mat('#5a5048'),2.4,t.top+.21,-.78).rotation.x=.35;
   const mini=S3.board(scene,.18,.23,paintMini,{d:.01});
-  return{update(f){
+  return{update(f,motion){
     const day=1+Math.floor(f/10)%9;cal.tex.redraw((g,W,H)=>paintCal(g,W,H,day),day);clk.tick(f);
-    sup.pose(f,{pose:'panic',mood:'panic',turn:.4});dev.pose(f+5,{pose:'idle',turn:-.4});
+    sup.pose(motion,{pose:'panic',mood:'panic',turn:.4});dev.pose(motion+5,{pose:'idle',turn:-.4});
     const k=(f%32)/32,e=k<.5?k*2:(1-k)*2;
     env.position.set(S3.lerp(-2.15,-1.15,e),1.3+Math.sin(e*Math.PI)*.2,0);env.children[0].material=S3.mat(k<.5?'#fff3c4':RED_L,{r:.8});
     const fl=(f%40)/40;mini.visible=fl<.5;if(mini.visible)fly(mini,[1.5,1.3,-.6],[2.4,1.2,-.5],fl*2,.3);
-    const art=f%40>=20?1:0;ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Help article'),art);
-    happy.pose(f,{pose:f%40>=22&&f%40<34?'wave':'idle',mood:'happy',turn:.3});
+    const art=(f|0)%40>=20?1:0;ph.screen.tex.redraw((g,W,H)=>paintPhone(g,W,H,art,'Help article'),art);
+    happy.pose(motion,{pose:(f|0)%40>=22&&(f|0)%40<34?'wave':'idle',mood:'happy',turn:.3});
     S3.aim(cam,[0,1.5,6.6],[0,1.25,-.6],.003);
   },overlay(f){
     c.save();c.strokeStyle='rgba(43,33,24,.35)';c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(320,48);c.lineTo(320,H-70);c.stroke();c.restore();
     pill('BEFORE',160,26,{size:20,color:RED});pill('NOW',480,26,{size:20,color:GREEN_D});
-    if(f%40>=22){const[qx,qy]=at(cam,V(2.58,1.6,-.6));cut(qx,qy,()=>c.arc(0,0,11,0,7),GREEN);T('✓',qx,qy,{size:13,color:'#fff',w:700})}
+    if((f|0)%40>=22){const[qx,qy]=at(cam,V(2.58,1.6,-.6));cut(qx,qy,()=>c.arc(0,0,11,0,7),GREEN);T('✓',qx,qy,{size:13,color:'#fff',w:700})}
     if(f>=64)scaled(320,312,kf(f,[[64,.3],[67,1]]),()=>{cut(-150,-30,()=>R(0,0,300,60,12),'#2b2118');T('Notion + AI 🚀',0,0,{size:24,color:'#fff8ec',w:700})});
   }};
 });
-
-/* ---- lecteur ---- */
-class Reel{
-  constructor(cv,id){
-    this.cv=cv;this.id=id;this.sc=SCENES[cv.dataset.scene];this.slide=cv.closest('.slide');this.f=0;
-    cv.width=W*2;cv.height=H*2;this.ctx=cv.getContext('2d');
-    const cap=document.createElement('figcaption');
-    cap.innerHTML='<button class="pp" title="Lecture / pause">❚❚</button><button class="rw" title="Revoir">↺</button><input class="seek" type="range" min="0" step="1" aria-label="Position dans le film"><span class="fc"></span>';
-    cv.after(cap);this.cap=cap;this.fig=cv.parentElement;
-    cap.querySelector('.pp').onclick=()=>this.toggle();cap.querySelector('.rw').onclick=()=>this.play(true);cv.onclick=()=>this.toggle();
-    // barre de lecture : on met en pause pendant qu'on glisse, puis on reprend si le film tournait
-    const seek=this.seek=cap.querySelector('.seek');seek.max=this.sc.frames-1;
-    seek.addEventListener('pointerdown',()=>{this.wasPlaying=this.playing;this.stop()});
-    seek.addEventListener('input',()=>{this.f=+seek.value;this.render()});
-    seek.addEventListener('change',()=>{if(this.wasPlaying)this.play();this.wasPlaying=false});
-    seek.addEventListener('keydown',e=>e.stopPropagation());
-  }
-  render(){
-    c=this.ctx;c.setTransform(2,0,0,2,0,0);seed(this.f*131+this.id*977);
-    c.drawImage(paper,-3+J(1.2),-3+J(1.2),W+6,H+6);
-    this.sc.draw(this.f);
-    c.fillStyle=`rgba(255,235,190,${rnd()*.08})`;c.fillRect(0,0,W,H);c.drawImage(vign,0,0);
-    this.cap.querySelector('.fc').textContent=`${String(this.f+1).padStart(3,'0')} / ${this.sc.frames}`;
-    this.seek.value=this.f;this.seek.style.setProperty('--p',`${this.f/(this.sc.frames-1)*100}%`);
-    this.sc.onFrame?.(this.f,this.slide);
-  }
-  play(reset){if(reset)this.f=0;clearInterval(this.t);this.t=setInterval(()=>{this.f=(this.f+1)%this.sc.frames;this.render()},1000/FPS);this.playing=true;this.fig.classList.remove('paused');this.cap.querySelector('.pp').textContent='❚❚';this.render()}
-  stop(){clearInterval(this.t);this.playing=false;this.fig.classList.add('paused');this.cap.querySelector('.pp').textContent='▶'}
-  toggle(){this.playing?this.stop():this.play()}
-}
 
 /* ---- petite musique (générée en Web Audio, aucun fichier) ---- */
 const Music=(()=>{
@@ -864,7 +834,7 @@ addEventListener('keydown',e=>{
 });
 let tx0=null;addEventListener('touchstart',e=>tx0=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx0==null)return;const d=e.changedTouches[0].clientX-tx0;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx0=null});
 
-const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new Reel(cv,i));reels.forEach(r=>{r.render();r.stop()});go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
+const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new S3.Reel(cv,i,SCENES[cv.dataset.scene]));go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
 Promise.race([document.fonts.load('16px "Patrick Hand"').then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,1500))]).then(start);
 </script>
 </body>

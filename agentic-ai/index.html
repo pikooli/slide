@@ -214,13 +214,13 @@ body.en .fr,body:not(.en) .en{display:none!important}
 <script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
-const W=640,H=360,FPS=8,INK='#2b2118';
+const W=640,H=360,INK='#2b2118';
 const HAND='"Patrick Hand","Chalkboard SE","Comic Sans MS",cursive';
 const MONO='"JetBrains Mono",ui-monospace,Menlo,monospace';
 let c,_s=1;
 const seed=n=>{_s=(Math.abs(n|0)%2147483646)+1};
 const rnd=()=>{_s=_s*16807%2147483647;return(_s-1)/2147483646};
-const J=(a=1)=>(rnd()*2-1)*a;
+const J=(a=1)=>0; // plus de tremblement stop-motion : les films 3D bougent en continu
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const on=(f,a,b=1e9)=>f>=a&&f<b;
 function kf(f,k){if(f<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++){const[f1,v1]=k[i],[f0,v0]=k[i-1];if(f<=f1)return v0+(v1-v0)*(f-f0)/(f1-f0)}return k[k.length-1][1]}
@@ -424,15 +424,15 @@ function chrome(g,W,H,title){
 function orb(scene,col=VIOLET){const m=S3.add(scene,S3.G.sph(.085,18,12),S3.mat(col,{e:col,ei:.45,r:.3}),0,0,0,{cast:false});m.visible=false;return m}
 function popIn(o,f,f0,base=1){o.visible=f>=f0;o.scale.setScalar(base*kf(f,[[f0,.3],[f0+3,1]]))}
 
-SCENES.title=S3.film(96,s=>{
+SCENES.title=S3.film([[.45,12],[1,32],[3.45,76],[4.7,96]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});S3.plant(scene,-3.3,-1.4);S3.plant(scene,3.4,-1.4);
   const goal=S3.board(scene,2.5,.42,(g,W,H)=>{S3.rr(g,6,6,W-12,H-12,34,'#fffdf6','#2a1e24',8);S3.txt(g,'🎯 Goal: get a plumber here tonight',W/2,H/2,{size:H*.42,w:800,font:S3.HANDF})},{cast:false,d:.05,edge:'#2a1e24'});
   const bot=agent3(scene,{scale:.9});
   const TL=[['🖥️','UI',-1.85,2.05,36],['🗄️','Data',-1.85,.95,46],['✉️','Mail',1.85,2.05,56],['💬','SMS',1.85,.95,66]];
   const tiles=TL.map(([icon,label,x,y])=>itile(scene,{icon,label,x,y,z:-.7,w:.9,h:.72}));
-  return{update(f){
+  return{update(f,motion){
     goal.position.set(0,kf(f,[[0,3.7],[10,2.55]]),-.9);goal.rotation.z=f<10?.06*Math.sin(f*1.3):0;
-    bot.put(f,{mood:on(f,12,34)?'think':f>=84?'happy':'neutral'},0,1.35,-.5);
+    bot.put(motion,{mood:on(f,12,34)?'think':f>=84?'happy':'neutral'},0,1.35,-.5);
     TL.forEach((d,i)=>{const st=d[4],t=tiles[i];t.visible=f>=st-4;t.scale.setScalar(kf(f,[[st-4,.3],[st-1,1]]));t.set(on(f,st,st+10),f>=st+10)});
     S3.aim(cam,[0,1.6,5.3],[0,1.55,-.6],.003);
   },overlay(f){
@@ -443,7 +443,7 @@ SCENES.title=S3.film(96,s=>{
   }};
 });
 
-SCENES.chatbot=S3.film(84,s=>{
+SCENES.chatbot=S3.film([[.12,4],[1.4,22],[3.3,48],[3.7,60],[5,84]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   for(let z=-1.9;z<2.2;z+=.32)S3.add(scene,S3.G.box(.05,.006,.17),S3.mat('#fff8ee'),0,.004,z,{cast:false,recv:false});
   S3.add(scene,S3.G.box(.06,4.3,.04),S3.mat('#8d5d3b'),0,2.2,-1.98,{cast:false});
@@ -453,11 +453,11 @@ SCENES.chatbot=S3.film(84,s=>{
   const bR=agent3(scene,{scale:.68});
   const list=S3.board(scene,1.75,.82,null,{cast:false,x:1.55,y:2.33,z:-1.1,d:.04});
   const ITEMS=[['found a plumber',28],['booked 7pm',38],['sent you an SMS',48]];
-  return{update(f){
-    pL.pose(f,{talk:on(f,4,22),turn:.45,pose:f>=40?'think':'idle'});
-    bL.update(f,{turn:-.45});
-    pR.pose(f+3,{talk:on(f,4,22),turn:.45,mood:f>=60?'happy':'neutral',pose:f>=62?'wave':'idle'});
-    bR.put(f+6,{turn:-.45,mood:on(f,22,60)?'think':f>=60?'happy':'neutral'},2.15,1.45,-.5);
+  return{update(f,motion){
+    pL.pose(motion,{talk:on(f,4,22),turn:.45,pose:f>=40?'think':'idle'});
+    bL.update(motion,{turn:-.45});
+    pR.pose(motion+3,{talk:on(f,4,22),turn:.45,mood:f>=60?'happy':'neutral',pose:f>=62?'wave':'idle'});
+    bR.put(motion+6,{turn:-.45,mood:on(f,22,60)?'think':f>=60?'happy':'neutral'},2.15,1.45,-.5);
     list.visible=f>=22;if(list.visible)list.scale.setScalar(kf(f,[[22,.3],[25,1]]));
     const n=ITEMS.filter(([,st])=>f>=st).length;
     list.tex.redraw((g,W,H)=>{S3.rr(g,5,5,W-10,H-10,26,'#fffdf6','#2a1e24',7);
@@ -471,14 +471,14 @@ SCENES.chatbot=S3.film(84,s=>{
     const[bx,by]=at(cam,bL.g.localToWorld(V(0,.45,0)));
     if(on(f,4,22)){bubble(clamp(lx-30,6,140),ly-66,160,40,'Book me a plumber',{tx:30,size:14});bubble(clamp(rx-30,326,460),ry-66,160,40,'Book me a plumber',{tx:30,size:14})}
     if(f>=22)bubble(clamp(bx-150,6,116),by-78,192,56,'Here are 3 plumbers\nyou could call 📋',{tx:140,tdx:8,size:14});
-    if(f>=40)T(f%6<3?'…?':'…',lx+34,ly+14,{size:22,color:'#6b6a63',w:700});
+    if(f>=40)T((f|0)%6<3?'…?':'…',lx+34,ly+14,{size:22,color:'#6b6a63',w:700});
     stamp(585,290,'DONE ✓',GREEN,f,60,20);
   }};
 });
 
 const STATIONS=[['👀','Observe'],['🧠','Decide'],['🛠️','Act'],['✅','Check']];
 const LOOP_TXT=[['1 new message','→ book a plumber','calling a tool…','booked? not yet ↻'],['plumber replied','→ confirm 7pm','sending an SMS…','goal reached ✓']];
-SCENES.loop=S3.film(140,s=>{
+SCENES.loop=S3.film([[8.8,128],[9.85,140]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const CY=1.85,CZ=-1.7,RX=1.8,RY=1.02;
   for(let i=0;i<40;i++){const a=i/40*Math.PI*2;S3.add(scene,S3.G.sph(.032,10,8),S3.mat('#9d8fe6'),Math.cos(a)*RX,CY+Math.sin(a)*RY,CZ,{cast:false})}
@@ -486,11 +486,11 @@ SCENES.loop=S3.film(140,s=>{
   const tiles=STATIONS.map(([icon,label],k)=>{const[x,y]=pos(k);return itile(scene,{icon,label,x,y,z:CZ+.06,w:.8,h:.64})});
   const cap=S3.board(scene,1.55,.3,null,{cast:false,x:0,y:CY,z:CZ+.08,d:.04});
   const bot=agent3(scene,{scale:.45});
-  return{update(f){
+  return{update(f,motion){
     const phase=Math.min(7,Math.floor(f/16)),local=f%16,done=f>=128;
     tiles.forEach((t,k)=>{const act=!done&&phase%4===k;t.set(act,false);t.scale.setScalar(act?1.1:1)});
     const t=done?0:local<12?0:(local-12)/4,a=(90-(phase+t)*90)*Math.PI/180;
-    bot.put(f,{mood:done?'happy':phase%4===1?'think':'neutral'},Math.cos(a)*1.12,CY+Math.sin(a)*.45+.02,-1.5);
+    bot.put(motion,{mood:done?'happy':phase%4===1?'think':'neutral'},Math.cos(a)*1.12,CY+Math.sin(a)*.45+.02,-1.5);
     cap.visible=!done;const s=LOOP_TXT[phase<4?0:1][phase%4];
     cap.tex.redraw((g,W,H)=>{S3.rr(g,5,5,W-10,H-10,30,'#fffdf6','#2a1e24',6);S3.txt(g,s,W/2,H/2,{size:H*.42,w:700,font:S3.HANDF})},s);
     S3.aim(cam,[0,1.85,5.7],[0,1.8,-1.4],.003);
@@ -502,7 +502,7 @@ SCENES.loop=S3.film(140,s=>{
 },{onFrame(f,slide){const s=f<128?Math.floor(f/16)%4:-1;slide.querySelectorAll('.steps li').forEach((li,i)=>{li.classList.toggle('on',i===s);li.classList.toggle('done',f>=128)})}});
 
 const FRONT_T=[['🖼️','update view'],['📝','ask (form)'],['❓','confirm']],BACK_T=[['🗄️','query DB'],['🔌','call API'],['⚙️','run code']];
-SCENES.tools=S3.film(104,s=>{
+SCENES.tools=S3.film([[.65,16],[3.55,62],[4.95,104]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const bot=agent3(scene,{scale:.85});
   // la boîte à outils, avec un couvercle articulé à l'arrière
@@ -514,16 +514,16 @@ SCENES.tools=S3.film(104,s=>{
     S3.add(scene,S3.G.box(3.5,.04,.16),M('#8d5d3b'),.95,y-.47,-1.46)});
   const items=[];ROWS.forEach(([,tools,,,y],r)=>tools.forEach(([icon,label],i)=>items.push({t:itile(scene,{icon,label,w:.92,h:.62}),st:16+(r*3+i)*8,to:S3.V(-.15+i*1.1,y-.1,-1.48)})));
   const from=S3.V(-1.35,tt.top+.45,-.35);
-  return{update(f){
+  return{update(f,motion){
     lid.rotation.x=-kf(f,[[4,0],[12,1.9]]);
     items.forEach(({t,st,to})=>{t.visible=f>=st;if(!t.visible)return;const k=clamp((f-st)/6,0,1);
       t.position.copy(from).lerp(to,k);t.position.y+=Math.sin(k*Math.PI)*.7;t.scale.setScalar(.45+.55*k);t.rotation.z=(1-k)*.6});
-    bot.put(f,{mood:f>=70?'happy':'neutral',turn:.4},-2.4,1.45,-.3);
+    bot.put(motion,{mood:f>=70?'happy':'neutral',turn:.4},-2.4,1.45,-.3);
     S3.aim(cam,[-.1,1.65,5.9],[-.1,1.45,-.8],.003);
   },overlay(f){const[x,y]=at(cam,V(-2.4,.9,-.3));pill('agent',x,y,{color:VIOLET})}};
 });
 
-SCENES.front=S3.film(120,s=>{
+SCENES.front=S3.film([[.35,10],[4.75,80],[6.4,120]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const AW=3.0,AH=1.95,app=S3.board(scene,AW,AH,null,{cast:false,x:-.2,y:1.55,z:-1.35,d:.05,res:400,edge:'#cfc8bb'});
   const form=S3.board(scene,2.0,1.15,null,{cast:false,x:-.2,y:1.45,z:-1.15,d:.04,res:500,edge:VIOLET});
@@ -531,7 +531,7 @@ SCENES.front=S3.film(120,s=>{
   const user=S3.person(scene,{x:-2.3,z:-.5,style:'pony',hair:'#35272a',top:'#d4d4dc'});
   const bot=agent3(scene,{scale:.75});
   const tgt1=()=>form.localToWorld(V(0,-.207,.03)),tgt2=()=>dlg.localToWorld(V(.42,-.345,.03));
-  return{update(f){
+  return{update(f,motion){
     const fresh=f>=78,hot=fresh&&f<104;
     app.tex.redraw((g,W,H)=>{chrome(g,W,H,'app.example.com/jobs');S3.txt(g,'Jobs',W*.05,H*.18,{size:H*.08,w:800,align:'left'});
       const rows=[['Leak · Villeurbanne','done'],['Heater · Lyon 3','waiting']];if(fresh)rows.unshift(['Leak · Lyon 7','booked 7pm']);
@@ -555,8 +555,8 @@ SCENES.front=S3.film(120,s=>{
       S3.rr(g,W*.13,H*.715,W*.34,H*.17,H*.085,'#ebe8de','#2a1e24',3);S3.txt(g,'Cancel',W*.3,H*.8,{size:H*.08});
       S3.rr(g,W*.53,H*.715+(ok?4:0),W*.34,H*.17,H*.085,ok?'#5644b8':VIOLET,'#2a1e24',3);S3.txt(g,'Confirm',W*.7,H*.8+(ok?4:0),{size:H*.08,w:800,color:'#fff'})},ok);
     const tapping=on(f,22,36)||on(f,54,70);
-    user.pose(f,{pose:tapping?'point':'idle',mood:f>=78?'happy':'neutral',turn:.55});
-    bot.put(f,{mood:on(f,8,78)?'think':f>=78?'happy':'neutral',turn:-.45},2.2,1.45,-.5);
+    user.pose(motion,{pose:tapping?'point':'idle',mood:f>=78?'happy':'neutral',turn:.55});
+    bot.put(motion,{mood:on(f,8,78)?'think':f>=78?'happy':'neutral',turn:-.45},2.2,1.45,-.5);
     S3.aim(cam,[0,1.55,5.6],[0,1.38,-.8],.003);
   },overlay(f){
     pill('FRONT: drives the view',500,22,{size:15,color:VIOLET});
@@ -570,7 +570,7 @@ SCENES.front=S3.film(120,s=>{
   }};
 });
 
-SCENES.back=S3.film(104,s=>{
+SCENES.back=S3.film([[.2,8],[1.65,30],[2.45,50],[3.85,72],[5.5,104]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const bot=agent3(scene,{scale:.85});
   const db=S3.database(scene,{x:-.35,z:-.95});db.scale.setScalar(1.2);
@@ -578,8 +578,8 @@ SCENES.back=S3.film(104,s=>{
   const q1=S3.board(scene,1.35,.42,(g,W,H)=>{S3.rr(g,4,4,W-8,H-8,18,'#fffdf6','#2a1e24',5);S3.txt(g,"UPDATE jobs\nSET status='booked'",W/2,H/2,{size:H*.25,font:S3.MONOF})},{cast:false,d:.03});
   const q2=S3.board(scene,1.15,.3,(g,W,H)=>{S3.rr(g,4,4,W-8,H-8,18,'#fffdf6','#2a1e24',5);S3.txt(g,'POST /invoices',W/2,H/2,{size:H*.38,font:S3.MONOF})},{cast:false,d:.03});
   const env=S3.envelope(scene,{color:GREEN_L,flap:'#b9dcc8'});
-  return{update(f){
-    bot.put(f,{mood:f>=92?'happy':on(f,6,90)?'think':'neutral',turn:.4},-2.15,1.35,-.4);
+  return{update(f,motion){
+    bot.put(motion,{mood:f>=92?'happy':on(f,6,90)?'think':'neutral',turn:.4},-2.15,1.35,-.4);
     db.pulse(on(f,30,40)||on(f,72,80));
     const rows=[['#40 Leak','done'],['#41 Leak',f>=40?'booked':'waiting'],['#42 Heater','waiting']];if(f>=76)rows.push(['#43 Invoice','+ created']);
     const hl=on(f,40,60)?1:on(f,76,92)?3:-1;
@@ -602,7 +602,7 @@ SCENES.back=S3.film(104,s=>{
 });
 
 const SERVICES=[['✉️','Mail',2.15],['💬','SMS',1.45],['🔌','Platform API',.75]];
-SCENES.mcp=S3.film(112,s=>{
+SCENES.mcp=S3.film([[.7,18],[4.6,96],[6.25,112]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   const bot=agent3(scene,{scale:.85});
   const hub=S3.group(scene,-.6,0,-.8);
@@ -612,10 +612,10 @@ SCENES.mcp=S3.film(112,s=>{
   const links=SERVICES.map(([icon,label,y])=>{const P=[[-.34,y,-.8],[.2,y+.06,-.7],[.8,y-.06,-.7],[1.3,y,-.8]];
     S3.cable(scene,P,'#3d3530',.022).set(1);
     return{hot:S3.cable(scene,P,VIOLET,.032),tile:itile(scene,{icon,label,x:1.95,y,z:-.8,w:1.2,h:.56}),y,o:orb(scene)}});
-  return{update(f){
+  return{update(f,motion){
     links.forEach((l,i)=>{const st=10+i*28,act=on(f,st,st+24);l.hot.set(act?1:0);l.tile.set(act,f>=st+20);
       l.o.visible=on(f,st,st+20);if(l.o.visible)l.o.position.copy(along3([[-1.9,1.45,-.45],[-.86,1.45,-.7],[-.34,l.y,-.7],[1.3,l.y,-.7]],(f-st)/20))});
-    bot.put(f,{mood:f>=96?'happy':'neutral',turn:.4},-2.2,1.45,-.5);
+    bot.put(motion,{mood:f>=96?'happy':'neutral',turn:.4},-2.2,1.45,-.5);
     S3.aim(cam,[0,1.5,5.9],[0,1.42,-.8],.003);
   },overlay(f){
     const[ax,ay]=at(cam,V(-2.2,.75,-.5)),[hx,hy]=at(cam,V(-.6,2.5,-.8));pill('agent',ax,ay,{color:VIOLET});pill('MCP hub',hx,hy);
@@ -624,7 +624,7 @@ SCENES.mcp=S3.film(112,s=>{
 });
 
 const EX_STAGES=[0,20,44,68,92,116];
-SCENES.example=S3.film(156,s=>{
+SCENES.example=S3.film([[.12,4],[1,20],[2.25,44],[3.65,68],[4.8,92],[6.1,116],[7.65,156]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   // le téléphone du client
   const ph=S3.group(scene,-2.45,1.5,-.95);S3.add(ph,S3.G.box(.82,1.55,.07),S3.mat('#2b2118',{r:.35}));
@@ -637,17 +637,17 @@ SCENES.example=S3.film(156,s=>{
   const mail=itile(scene,{icon:'✉️',label:'Mail',x:1.75,y:.85,z:-.8,w:.72,h:.58}),sms=itile(scene,{icon:'💬',label:'SMS',x:2.65,y:.85,z:-.8,w:.72,h:.58});
   const o1=orb(scene),o2=orb(scene),o3=orb(scene);
   const BOT=[-.75,1.3,-.45];
-  return{update(f){
+  return{update(f,motion){
     const st=EX_STAGES.filter(x=>f>=x).length-1;
     const msgs=(f>=4)+(f>=104);
     scr.tex.redraw((g,W,H)=>{g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#ebe8de';g.fillRect(0,0,W,H*.08);S3.txt(g,'Client',W/2,H*.04,{size:H*.045,w:800});
       if(msgs>=1){S3.rr(g,W*.05,H*.12,W*.8,H*.2,24,'#ebe8de','#c9c2b8',3);S3.txt(g,'Leak! Free\ntonight?',W*.45,H*.22,{size:H*.068,w:700,font:S3.HANDF})}
       if(msgs>=2){S3.rr(g,W*.15,H*.38,W*.8,H*.2,24,GREEN_L,GREEN,4);S3.txt(g,'Plumber at\n7pm ✓',W*.55,H*.48,{size:H*.068,w:700,font:S3.HANDF})}},msgs);
     plan.visible=st>=1;if(plan.visible)plan.scale.setScalar(kf(f,[[20,.3],[23,1]]));
-    const ck=[2,2,4].map(n=>st>n||st===5);
+    const ck=[48,56,110].map(frame=>f>=frame);
     plan.tex.redraw((g,W,H)=>{S3.rr(g,5,5,W-10,H-10,24,'#fffdf6','#2a1e24',6);S3.txt(g,'Plan',W*.06,H*.17,{size:H*.13,w:800,align:'left',color:VIOLET});
       ['1. check slots','2. book 7pm','3. update + notify'].forEach((t,i)=>{const y=H*(.42+i*.2);S3.txt(g,t,W*.06,y,{size:H*.13,align:'left',font:S3.HANDF});if(ck[i])checkG(g,W*.9,y,H*.08)})},ck.join());
-    db.pulse(st===2&&f%4<2);tag.visible=f>=56;
+    db.pulse(st===2&&(f|0)%4<2);tag.visible=f>=56;
     const rows=f>=78?[['Leak · 7pm',true],['Heater',false]]:[['Heater',false]],hot=f<100;
     dash.tex.redraw((g,W,H)=>{chrome(g,W,H,'app/dashboard');S3.txt(g,'Dashboard',W*.06,H*.2,{size:H*.09,w:800,align:'left'});rows.forEach(([t,gr],i)=>{const y=H*(.3+i*.24),h=H*.2;
       S3.rr(g,W*.05,y,W*.9,h,12,gr&&hot?GREEN_L:'#fafaf7',gr&&hot?GREEN:'#d8d4ca',gr&&hot?6:3);S3.txt(g,t,W*.09,y+h/2,{size:H*.1,w:700,align:'left',font:S3.HANDF})})},rows.length+'|'+hot);
@@ -655,7 +655,7 @@ SCENES.example=S3.film(156,s=>{
     o1.visible=on(f,6,20);if(o1.visible)o1.position.copy(along3([[-2.05,1.6,-.85],BOT],(f-6)/14));
     o2.visible=on(f,92,106);if(o2.visible)o2.position.copy(along3([BOT,[1.75,.9,-.75]],(f-92)/14));
     o3.visible=on(f,96,110);if(o3.visible)o3.position.copy(along3([BOT,[2.65,.9,-.75]],(f-96)/14));
-    bot.put(f,{mood:st===1?'think':st===5?'happy':'neutral',turn:.2},...BOT);
+    bot.put(motion,{mood:st===1?'think':st===5?'happy':'neutral',turn:.2},...BOT);
     S3.aim(cam,[.05,1.6,5.8],[.05,1.55,-1],.003);
   },overlay(f){
     const st=EX_STAGES.filter(x=>f>=x).length-1,B=V(...BOT);
@@ -667,46 +667,16 @@ SCENES.example=S3.film(156,s=>{
   }};
 },{onFrame:syncSteps(EX_STAGES)});
 
-SCENES.end=S3.film(84,s=>{
+SCENES.end=S3.film([[2.15,48],[4,84]],s=>{
   const{scene,cam}=s;S3.room(scene,{window:false});S3.plant(scene,-3.3,-1.4);S3.plant(scene,3.4,-1.4);
   const bot=agent3(scene,{scale:1});
   const TL=[['🖥️','UI'],['🗄️','Data'],['✉️','Mail'],['💬','SMS'],['🔌','API']].map(([icon,label])=>itile(scene,{icon,label,w:.66,h:.54}));
-  return{update(f){
-    bot.put(f,{mood:'happy'},0,.95,-.5);
-    TL.forEach((t,i)=>{const a=-Math.PI+i*Math.PI/4;t.position.set(Math.cos(a)*2.1,.95-Math.sin(a)*1.15+((f+i*3)%8<4?.04:-.04),-.8);t.rotation.y=-Math.cos(a)*.25});
+  return{update(f,motion){
+    bot.put(motion,{mood:'happy'},0,.95,-.5);
+    TL.forEach((t,i)=>{const a=-Math.PI+i*Math.PI/4;t.position.set(Math.cos(a)*2.1,.95-Math.sin(a)*1.15+Math.sin(f*.36+i)*.04,-.8);t.rotation.y=-Math.cos(a)*.25});
     S3.aim(cam,[0,1.5,5.3],[0,1.4,-.6],.003);
   },overlay(f){endCard(f,48,'THE END','Agentic AI 🤖',100)}};
 });
-
-/* ---- lecteur ---- */
-class Reel{
-  constructor(cv,id){
-    this.cv=cv;this.id=id;this.sc=SCENES[cv.dataset.scene];this.slide=cv.closest('.slide');this.f=0;
-    cv.width=W*2;cv.height=H*2;this.ctx=cv.getContext('2d');
-    const cap=document.createElement('figcaption');
-    cap.innerHTML='<button class="pp" title="Lecture / pause">❚❚</button><button class="rw" title="Revoir">↺</button><input class="seek" type="range" min="0" step="1" aria-label="Position dans le film"><span class="fc"></span>';
-    cv.after(cap);this.cap=cap;this.fig=cv.parentElement;
-    cap.querySelector('.pp').onclick=()=>this.toggle();cap.querySelector('.rw').onclick=()=>this.play(true);cv.onclick=()=>this.toggle();
-    // barre de lecture : on met en pause pendant qu'on glisse, puis on reprend si le film tournait
-    const seek=this.seek=cap.querySelector('.seek');seek.max=this.sc.frames-1;
-    seek.addEventListener('pointerdown',()=>{this.wasPlaying=this.playing;this.stop()});
-    seek.addEventListener('input',()=>{this.f=+seek.value;this.render()});
-    seek.addEventListener('change',()=>{if(this.wasPlaying)this.play();this.wasPlaying=false});
-    seek.addEventListener('keydown',e=>e.stopPropagation());
-  }
-  render(){
-    c=this.ctx;c.setTransform(2,0,0,2,0,0);seed(this.f*131+this.id*977);
-    c.drawImage(paper,-3+J(1.2),-3+J(1.2),W+6,H+6);
-    this.sc.draw(this.f);
-    c.fillStyle=`rgba(255,235,190,${rnd()*.08})`;c.fillRect(0,0,W,H);c.drawImage(vign,0,0);
-    this.cap.querySelector('.fc').textContent=`${String(this.f+1).padStart(3,'0')} / ${this.sc.frames}`;
-    this.seek.value=this.f;this.seek.style.setProperty('--p',`${this.f/(this.sc.frames-1)*100}%`);
-    this.sc.onFrame?.(this.f,this.slide);
-  }
-  play(reset){if(reset)this.f=0;clearInterval(this.t);this.t=setInterval(()=>{this.f=(this.f+1)%this.sc.frames;this.render()},1000/FPS);this.playing=true;this.fig.classList.remove('paused');this.cap.querySelector('.pp').textContent='❚❚';this.render()}
-  stop(){clearInterval(this.t);this.playing=false;this.fig.classList.add('paused');this.cap.querySelector('.pp').textContent='▶'}
-  toggle(){this.playing?this.stop():this.play()}
-}
 
 /* ---- petite musique (générée en Web Audio, aucun fichier) ---- */
 const Music=(()=>{
@@ -921,7 +891,7 @@ addEventListener('keydown',e=>{
 });
 let tx0=null;addEventListener('touchstart',e=>tx0=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx0==null)return;const d=e.changedTouches[0].clientX-tx0;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx0=null});
 
-const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new Reel(cv,i));reels.forEach(r=>{r.render();r.stop()});go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
+const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new S3.Reel(cv,i,SCENES[cv.dataset.scene]));go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
 Promise.race([document.fonts.load('16px "Patrick Hand"').then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,1500))]).then(start);
 </script>
 </body>

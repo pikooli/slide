@@ -285,13 +285,13 @@ mcp.run()</pre>
 <script src="../shared/stage3d.js"></script>
 <script>
 /* ============ moteur stop-motion ============ */
-const W=640,H=360,FPS=8,INK='#2b2118';
+const W=640,H=360,INK='#2b2118';
 const HAND='"Patrick Hand","Chalkboard SE","Comic Sans MS",cursive';
 const MONO='"JetBrains Mono",ui-monospace,Menlo,monospace';
 let c,_s=1;
 const seed=n=>{_s=(Math.abs(n|0)%2147483646)+1};
 const rnd=()=>{_s=_s*16807%2147483647;return(_s-1)/2147483646};
-const J=(a=1)=>(rnd()*2-1)*a;
+const J=(a=1)=>0; // plus de tremblement stop-motion : les films 3D bougent en continu
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const on=(f,a,b=1e9)=>f>=a&&f<b;
 function kf(f,k){if(f<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++){const[f1,v1]=k[i],[f0,v0]=k[i-1];if(f<=f1)return v0+(v1-v0)*(f-f0)/(f1-f0)}return k[k.length-1][1]}
@@ -447,58 +447,58 @@ function nodes3(scene){
   return bots;
 }
 
-SCENES.titre=S3.film(80,s=>{
+SCENES.titre=S3.film([[.2,12],[.8,22],[1.45,36],[2.5,54],[3.85,80]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,0,-.7,2.6,.9);
   const bk=S3.book(scene,{x:-.15,y:t.top+.43,z:-.7,w:1.3,h:.82,entries:ENTRIES});
   const bot=S3.ballBot(scene,{x:2.6,y:1.2,z:-.3}),lens=S3.magnifier(scene);
-  return{update(f){
+  return{update(f,motion){
     bk.set((f-12)/10,{n:Math.max(0,Math.floor((f-22)/4)),hl:f>=54?2:-1});
     bot.g.position.x=f<36?2.6:S3.lerp(2.6,1.3,(f-36)/14);
-    bot.update(f,{mood:f>=54?'happy':f>=36?'think':'neutral',turn:-.5});
+    bot.update(motion,{mood:f>=54?'happy':f>=36?'think':'neutral',turn:-.5});
     lens.visible=f>=46;if(lens.visible)lens.position.copy(bk.g.localToWorld(V(S3.lerp(.62,.42,(f-46)/8),bk.lineY(2),.12)));
     S3.aim(cam,[.15,1.45,3.7],[.15,1.15,-.6]);
   },overlay(f){if(f>=58)stamp2(110,58,'MCP','#c0392b',f,58,30)}};
 });
 
-SCENES.probleme=S3.film(100,s=>{
+SCENES.probleme=S3.film([[1.5,46],[3.45,72],[5.35,100]],s=>{
   const{scene,cam}=s,V=S3.V,k=S3.kitchen(scene);
   const girl=S3.person(scene,{x:-.5,z:-.55,style:'pony',top:'#d4d4dc'});
   const bot=S3.ballBot(scene,{x:.78,y:1.4,z:-.5});
-  return{update(f){
+  return{update(f,motion){
     const panic=f<46||f>=72,sad=f>=72,z=S3.clamp01((f-72)/14);
     k.leak(f,true,Math.min(1,.12+f*.011));
-    girl.pose(f,{pose:panic?'panic':'idle',talk:f<46,turn:panic?.12:.5});
-    bot.update(f,{mood:sad?'sad':'neutral',turn:-.45});
+    girl.pose(motion,{pose:panic?'panic':'idle',talk:f<46,turn:panic?.12:.5});
+    bot.update(motion,{mood:sad?'sad':f<46?'think':'neutral',turn:-.45});
     S3.aim(cam,[-.1+Math.sin(f/100*Math.PI)*.15+z*.3,1.5,3.6-z*.6],[-.15+z*.55,1.18,-.6]);
   },overlay(f){
     const[hx,hy]=at(cam,V(-.5,1.82,-.55)),[bx,by]=at(cam,bot.g.localToWorld(V(0,.45,0)));
     if(on(f,2,46))bubble(clamp(hx-40,10,420),Math.max(10,hy-72),210,58,'Help, a leak!\nI need a plumber!',{tx:30,tdx:-6});
     if(on(f,46,72))bubble(clamp(bx-150,10,410),Math.max(10,by-76),220,58,"I can write you a poem\nabout water leaks…",{tx:140,tdx:8});
     if(f>=72){bubble(clamp(bx-150,10,410),Math.max(10,by-76),220,58,"…but I can't access\nthe directory 🤷",{tx:140,tdx:8});
-      for(let i=0;i<3;i++)T('?',bx+44+i*18,by-6+((f+i*2)%4<2?-4:4),{size:24+i*3,color:'#c0392b',w:700})}
+      for(let i=0;i<3;i++)T('?',bx+44+i*18,by-6+Math.sin(f*.5+i)*4,{size:24+i*3,color:'#c0392b',w:700})}
   }};
 });
 
 const WIGGLE=[[.3,.5],[-.4,-.3],[.6,.2],[-.2,.6],[.5,-.5],[-.6,.1],[.2,-.4],[-.5,.4],[.4,.3]],ORDER9=[0,4,8,1,5,6,2,3,7],CCOL9=['#c0392b','#2a9d8f','#e9a03b','#6a4c93','#3d6fb6','#d35d9a','#5a9e6f','#8a5a3b','#e76f51'];
-SCENES.avant=S3.film(90,s=>{
+SCENES.avant=S3.film([[.1,4],[2.95,58],[3.15,64],[4.5,90]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});const bots=nodes3(scene);
   const cables=ORDER9.map((idx,m)=>{const i=Math.floor(idx/3),j=idx%3,[a,b]=WIGGLE[m];
     return S3.cable(scene,[[-2.08,ROWY[i],-.6],[-.9,ROWY[i]+a,.1+b*.4],[.9,ROWY[j]-a,.15-b*.4],[1.93,ROWY[j],-.6]],CCOL9[m],.02)});
-  return{update(f){
+  return{update(f,motion){
     const k=(f-4)/6;cables.forEach((cb,m)=>cb.set(k-m));
-    bots.forEach((b,i)=>b.update(f+i*5,{mood:f>=64?'sad':'neutral',turn:.3}));
+    bots.forEach((b,i)=>b.update(motion+i*5,{mood:f>=64?'sad':'neutral',turn:.3}));
     S3.aim(cam,[0,1.5,5.4],[0,1.45,-.6],.003);
   },overlay(f){
     const full=clamp(Math.floor((f-4)/6),0,9);
     pill(`custom integrations: ${full}`,320,20,{size:15});
     if(f>=64){
-      if(f%2){const m=(f*5)%9,p=cables[m].end(.5),[x,y]=at(cam,p);T('⚡',x,y,{size:26})}
+      if((f|0)%2){const m=((f|0)*5)%9,p=cables[m].end(.5),[x,y]=at(cam,p);T('⚡',x,y,{size:26})}
       cut(222,150,()=>R(0,0,196,58,10),'#fffdf6');T('3 × 3 = 9  😵',320,179,{size:26,w:700});
     }
   }};
 });
 
-SCENES.prise=S3.film(90,s=>{
+SCENES.prise=S3.film([[.95,20],[3.35,64],[4.85,90]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});const bots=nodes3(scene);
   const hub=S3.group(scene,0,0,-.6);
   S3.add(hub,S3.G.box(.5,2.1,.42),S3.mat('#2b2118',{r:.5}),0,1.5,0);
@@ -510,10 +510,10 @@ SCENES.prise=S3.film(90,s=>{
     links.push({c:S3.cable(scene,[[1.93,y,-.6],[1.4,y+.12,-.45],[.8,y-.12,-.45],[.36,y,-.6]],'#3d3530',.022),p:S3.plug(scene),side:1,y});
   });
   links.forEach(l=>{if(l.side>0)l.p.rotation.y=Math.PI});
-  return{update(f){
+  return{update(f,motion){
     links.forEach((l,m)=>{const t=(f-(6+m*9))/6;l.c.set(t);l.p.visible=t>0;if(t>0)l.p.position.copy(l.c.end(t))});
-    const glow=f>=64;face.material[4].emissiveIntensity=glow?(f%2?.9:.5):.25;
-    bots.forEach((b,i)=>b.update(f+i*5,{mood:glow?'happy':'neutral',turn:.3}));
+    const glow=f>=64;face.material[4].emissiveIntensity=glow?((f|0)%2?.9:.5):.25;
+    bots.forEach((b,i)=>b.update(motion+i*5,{mood:glow?'happy':'neutral',turn:.3}));
     S3.aim(cam,[0,1.5,5.4],[0,1.45,-.6],.003);
   },overlay(f){
     let n=0;links.forEach((l,m)=>{const st=6+m*9;if(f>=st+6){n++;if(f-st-6<3){const[x,y]=at(cam,V(l.side*.45,l.y+.18,-.6));T('click!',x,y,{size:16,color:'#c0392b',w:700})}}});
@@ -521,7 +521,7 @@ SCENES.prise=S3.film(90,s=>{
   }};
 });
 
-SCENES.acteurs=S3.film(96,s=>{
+SCENES.acteurs=S3.film([[.55,14],[2.25,46],[3.65,60],[5.45,96]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene,{window:false});
   S3.appWindow(scene,{x:-1.75,y:1.5,z:-1.3,w:2,h:1.55,title:'Host · the AI app'});
   const bot=S3.ballBot(scene,{x:-2.25,y:.75,z:-.9,scale:.55});
@@ -531,13 +531,13 @@ SCENES.acteurs=S3.film(96,s=>{
   for(let x=-.6;x<1.3;x+=.25)S3.add(scene,S3.G.box(.14,.01,.05),S3.mat('#fff8ee'),x,.006,.15,{cast:false});
   const cl=S3.person(scene,{x:-.9,z:.1,style:'short',top:'#3fa7a0',hair:'#3b2a20'});
   const env=S3.envelope(scene);
-  return{update(f){
+  return{update(f,motion){
     const x=kf(f,[[0,-.9],[14,-.9],[42,1.15],[60,1.15],[86,-.9]]),moving=on(f,14,42)||on(f,60,86),back=f>=60;
-    cl.g.position.x=x;cl.pose(f,{pose:'carry',walk:moving,mood:'happy',turn:moving?(back?-1.3:1.3):0});
+    cl.g.position.x=x;cl.pose(motion,{pose:'carry',walk:moving,mood:'happy',turn:moving?(back?-1.3:1.3):0});
     env.position.set(x+(moving?(back?-.18:.18):0),1.0,.1+(moving?0:.24));env.rotation.y=moving?(back?-1.3:1.3):0;
     env.children[0].material=S3.mat(back?'#cdeccd':'#fff3c4',{r:.8});
-    clerk.pose(f,{mood:on(f,44,60)?'happy':'neutral',pose:on(f,46,60)?'wave':'idle',talk:on(f,46,60)});
-    bot.update(f,{mood:on(f,58,86)?'happy':'neutral',turn:.4});
+    clerk.pose(motion,{mood:on(f,44,60)?'happy':'neutral',pose:on(f,46,60)?'wave':'idle',talk:on(f,46,60)});
+    bot.update(motion,{mood:on(f,58,86)?'happy':'neutral',turn:.4});
     S3.aim(cam,[.15,1.6,6.6],[.15,1.15,-.8],.003);
   },overlay(f){
     const x=kf(f,[[0,-.9],[14,-.9],[42,1.15],[60,1.15],[86,-.9]]);
@@ -550,11 +550,11 @@ SCENES.acteurs=S3.film(96,s=>{
 });
 
 const FIELDS3=[['Name','#e76f51','find_plumber',true],['When to call it','#e9a03b','leak, no water, water heater'],['What to tell it','#4f7cac','city (required) · urgent (yes/no)'],['What it answers','#5a9e6f','name · phone · availability · price']];
-SCENES.fiche=S3.film(104,s=>{
+SCENES.fiche=S3.film([[.45,10],[3.9,68],[4.3,80],[6.15,104]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,-1.7,-.7,1.6,.8);
   const bk=S3.book(scene,{x:-1.7,y:t.top+.33,z:-.7,w:1.0,h:.62,open:1});bk.set(1,{bars:true,hl:2});
   const card=S3.board(scene,2.3,1.7,null,{d:.05,res:400});
-  return{update(f){
+  return{update(f,motion){
     card.position.set(kf(f,[[0,4.5],[6,.55]]),1.45,-.5);card.rotation.y=-.12;
     const typed=FIELDS3.map(([,,v],k)=>f<10+k*16?-1:Math.min(v.length,Math.floor((f-10-k*16)*4)));
     card.tex.redraw((g,W,H)=>{
@@ -577,17 +577,17 @@ SCENES.fiche=S3.film(104,s=>{
 });
 
 const STAGES=[0,20,36,60,80,100];
-SCENES.scenario=S3.film(132,s=>{
+SCENES.scenario=S3.film([[1.85,20],[3.25,36],[4.6,60],[5.35,80],[6.35,100],[8.65,132]],s=>{
   const{scene,cam}=s,V=S3.V;S3.room(scene);const t=S3.table(scene,1.75,-.7,1.6,.8);
   const bk=S3.book(scene,{x:1.75,y:t.top+.33,z:-.7,w:1.0,h:.62});
   const girl=S3.person(scene,{x:-1.8,z:-.4,style:'pony',top:'#d4d4dc'});
   const bot=S3.ballBot(scene,{x:-.45,y:1.35,z:-.4});
   const env=S3.envelope(scene),lens=S3.magnifier(scene);
-  return{update(f){
+  return{update(f,motion){
     const searching=on(f,66,80),line=searching?Math.floor((f-66)/2)%6:-1,hl=f>=76?2:line;
     bk.set((f-60)/6,{bars:true,hl});
-    girl.pose(f,{pose:f<20?'panic':f>=104?'wave':'idle',mood:f<100?'panic':'happy',talk:f<20,turn:.35});
-    bot.update(f,{mood:on(f,20,60)?'think':f>=100?'happy':'neutral',turn:on(f,36,100)?.5:-.3});
+    girl.pose(motion,{pose:f<20?'panic':f>=104?'wave':'idle',mood:f<100?'panic':'happy',talk:f<20,turn:.35});
+    bot.update(motion,{mood:on(f,20,60)?'think':f>=100?'happy':'neutral',turn:on(f,36,100)?.5:-.3});
     const go=on(f,36,60),back=on(f,80,100);env.visible=go||back;
     if(go)env.position.set(S3.lerp(-.2,1.35,(f-36)/22),1.75+Math.sin((f-36)/22*Math.PI)*.25,-.4);
     if(back)env.position.set(S3.lerp(1.35,-.2,(f-80)/18),1.75+Math.sin((f-80)/18*Math.PI)*.25,-.4);
@@ -599,63 +599,33 @@ SCENES.scenario=S3.film(132,s=>{
     if(on(f,0,20))bubble(clamp(hx-40,10,400),Math.max(8,hy-70),236,58,"Water leak! A plumber\nfree tonight in Lyon?",{tx:40,tdx:4});
     if(on(f,20,36))bubble(clamp(bx-110,10,400),Math.max(8,by-70),230,58,'Found in the directory:\nfind_plumber 📒',{tx:110,size:14});
     if(env.visible){const[ex,ey]=at(cam,env.position.clone().add(V(0,-.22,0)));pill(f<60?'find_plumber(city="Lyon", urgent=yes)':'3 results ✓',ex,ey,{size:f<60?10:12,w:500,font:f<60?MONO:HAND})}
-    if(on(f,60,80)){const[sx,sy]=at(cam,V(1.75,1.75,-.7));pill(['searching','searching .','searching ..','searching ...'][f%4],sx,sy)}
+    if(on(f,60,80)){const[sx,sy]=at(cam,V(1.75,1.75,-.7));pill(['searching','searching .','searching ..','searching ...'][(f|0)%4],sx,sy)}
     if(f>=100)bubble(clamp(bx-150,10,330),Math.max(8,by-76),300,64,'Dupont Plumbing · ★ 4.8\nfree at 7pm. Shall I book?',{tx:150});
     const[lx,ly]=at(cam,V(1.75,.05,-.3));pill('MCP server (directory)',lx,ly+16);
   }};
 },{onFrame(f,slide){const st=STAGES.filter(x=>f>=x).length-1;slide.querySelectorAll('.steps li').forEach((li,i)=>{li.classList.toggle('on',i===st);li.classList.toggle('done',i<st)})}});
 
-SCENES.fin=S3.film(84,s=>{
+SCENES.fin=S3.film([[1.1,20],[2,38],[3.25,58],[4.85,84]],s=>{
   const{scene,cam}=s,V=S3.V,k=S3.kitchen(scene);
   const girl=S3.person(scene,{x:.15,z:-.4,style:'pony',top:'#d4d4dc'});
   const plumber=S3.person(scene,{x:3,z:-.7,style:'short',top:'#2f5d8a',overalls:'#24476b',cap:'#c0392b',hair:'#3b2a20'});
   const bot=S3.ballBot(scene,{x:1.2,y:1.35,z:-.4});
   const box=S3.toolbox(scene,{x:-.55,z:-.75}),wr=S3.wrench(scene);wr.position.set(-1.38,1.18,-1.66);
-  return{update(f){
+  return{update(f,motion){
     const fixing=on(f,20,36),px=kf(f,[[0,3],[20,-.95]]);
     k.leak(f,f<36,kf(f,[[0,.9],[36,.9],[60,.35]]));
-    plumber.g.position.x=px;plumber.pose(f,{pose:f<20?'walk':fixing?'fix':'idle',mood:'happy',turn:f<20?-1.4:-.9});
-    box.visible=f>=20;wr.visible=fixing;wr.rotation.z=f%2?.5:-.2;
-    girl.pose(f,{pose:f>=40&&f<56?'wave':f<20?'panic':'idle',mood:f>=36?'happy':'panic',turn:-.2});
-    bot.update(f,{mood:f>=36?'happy':'neutral',turn:-.4});
+    plumber.g.position.x=px;plumber.pose(motion,{pose:f<20?'walk':fixing?'fix':'idle',mood:'happy',turn:f<20?-1.4:-.9});
+    box.visible=f>=20;wr.visible=fixing;wr.rotation.z=(f|0)%2?.5:-.2;
+    girl.pose(motion,{pose:f>=40&&f<56?'wave':f<20?'panic':'idle',mood:f>=36?'happy':'panic',turn:-.2});
+    bot.update(motion,{mood:f>=36?'happy':'neutral',turn:-.4});
     S3.aim(cam,[-.15,1.5,4.3],[-.3,1.15,-.8],.003);
   },overlay(f){
     const px=kf(f,[[0,3],[20,-.95]]),[lx,ly]=at(cam,V(px,2.05,-.7));if(f<58)pill('Dupont Plumbing',lx,ly,{size:12});
-    if(on(f,20,36)){const[tx,ty]=at(cam,V(-1.2,1.5,-1.6));T(f%2?'tap':'tap!',tx,ty,{size:16,color:'#c0392b',w:700})}
+    if(on(f,20,36)){const[tx,ty]=at(cam,V(-1.2,1.5,-1.6));T((f|0)%2?'tap':'tap!',tx,ty,{size:16,color:'#c0392b',w:700})}
     const[hx,hy]=at(cam,V(.15,1.85,-.4));if(on(f,38,58))bubble(clamp(hx-30,10,440),Math.max(8,hy-62),170,46,'Thanks MCP! 🙌',{tx:30,size:17});
     endCard(f,58,'THE END','Model Context Protocol 🔌');
   }};
 });
-
-/* ---- lecteur ---- */
-class Reel{
-  constructor(cv,id){
-    this.cv=cv;this.id=id;this.sc=SCENES[cv.dataset.scene];this.slide=cv.closest('.slide');this.f=0;
-    cv.width=W*2;cv.height=H*2;this.ctx=cv.getContext('2d');
-    const cap=document.createElement('figcaption');
-    cap.innerHTML='<button class="pp" title="Lecture / pause">❚❚</button><button class="rw" title="Revoir">↺</button><input class="seek" type="range" min="0" step="1" aria-label="Position dans le film"><span class="fc"></span>';
-    cv.after(cap);this.cap=cap;this.fig=cv.parentElement;
-    cap.querySelector('.pp').onclick=()=>this.toggle();cap.querySelector('.rw').onclick=()=>this.play(true);cv.onclick=()=>this.toggle();
-    // barre de lecture : on met en pause pendant qu'on glisse, puis on reprend si le film tournait
-    const seek=this.seek=cap.querySelector('.seek');seek.max=this.sc.frames-1;
-    seek.addEventListener('pointerdown',()=>{this.wasPlaying=this.playing;this.stop()});
-    seek.addEventListener('input',()=>{this.f=+seek.value;this.render()});
-    seek.addEventListener('change',()=>{if(this.wasPlaying)this.play();this.wasPlaying=false});
-    seek.addEventListener('keydown',e=>e.stopPropagation());
-  }
-  render(){
-    c=this.ctx;c.setTransform(2,0,0,2,0,0);seed(this.f*131+this.id*977);
-    c.drawImage(paper,-3+J(1.2),-3+J(1.2),W+6,H+6);
-    this.sc.draw(this.f);
-    c.fillStyle=`rgba(255,235,190,${rnd()*.08})`;c.fillRect(0,0,W,H);c.drawImage(vign,0,0);
-    this.cap.querySelector('.fc').textContent=`${String(this.f+1).padStart(3,'0')} / ${this.sc.frames}`;
-    this.seek.value=this.f;this.seek.style.setProperty('--p',`${this.f/(this.sc.frames-1)*100}%`);
-    this.sc.onFrame?.(this.f,this.slide);
-  }
-  play(reset){if(reset)this.f=0;clearInterval(this.t);this.t=setInterval(()=>{this.f=(this.f+1)%this.sc.frames;this.render()},1000/FPS);this.playing=true;this.fig.classList.remove('paused');this.cap.querySelector('.pp').textContent='❚❚';this.render()}
-  stop(){clearInterval(this.t);this.playing=false;this.fig.classList.add('paused');this.cap.querySelector('.pp').textContent='▶'}
-  toggle(){this.playing?this.stop():this.play()}
-}
 
 /* ---- petite musique (générée en Web Audio, aucun fichier) ---- */
 const Music=(()=>{
@@ -868,7 +838,7 @@ addEventListener('keydown',e=>{
 });
 let tx0=null;addEventListener('touchstart',e=>tx0=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx0==null)return;const d=e.changedTouches[0].clientX-tx0;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx0=null});
 
-const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new Reel(cv,i));reels.forEach(r=>{r.render();r.stop()});go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
+const start=()=>{reels=[...document.querySelectorAll('canvas[data-scene]')].map((cv,i)=>new S3.Reel(cv,i,SCENES[cv.dataset.scene]));go((parseInt(location.hash.slice(1))||1)-1);applyLang(lang);tryAutoplay()};
 Promise.race([document.fonts.load('16px "Patrick Hand"').then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,1500))]).then(start);
 </script>
 </body>

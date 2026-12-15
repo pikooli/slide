@@ -197,21 +197,23 @@ function person(parent,o={}){
   const arm=(a,shx,shz,elz,elx=0)=>{a.sh.rotation.set(shx,0,shz);a.el.rotation.set(elx,0,elz)};
   p.pose=(f,s={})=>{
     const pose=s.pose||'idle',mood=s.mood||'neutral',panic=pose==='panic'||mood==='panic';
-    g.position.y=(pose==='panic'||s.hop)&&f%2?.035:0;g.rotation.y=s.turn??0;
+    const w=Math.sin(f*Math.PI/2); // oscillation continue : un aller-retour toutes les 4 images de scénario
+    g.position.y=(pose==='panic'||s.hop)?Math.abs(w)*.035:0;g.rotation.y=s.turn??0;
     torso.scale.y=1+Math.sin(f*.5)*.006;
     head.rotation.set(panic?-.05:.04,s.headTurn??0,pose==='panic'?Math.sin(f*1.3)*.08:.05);
     p.legs.forEach(h=>h.rotation.set(0,0,0));
     arm(aL,.1,-.09,.12);arm(aR,.1,.09,-.12);
-    if(pose==='panic'){arm(aL,-.2,-(2.0+(f%2?.1:0)),-1.55);arm(aR,-.2,2.0+(f%2?0:.1),1.55)}
-    else if(pose==='wave'){arm(aR,0,2.55,f%2?.55:-.05)}
+    if(pose==='panic'){arm(aL,-.2,-(2.05+w*.05),-1.55);arm(aR,-.2,2.05-w*.05,1.55)}
+    else if(pose==='wave'){arm(aR,0,2.55,.25+w*.3)}
     else if(pose==='think'){arm(aR,-.9,.2,0,-2.1)}
     else if(pose==='type'){arm(aL,-1.0,-.1,0,-.9);arm(aR,-1.0,.1,0,-.9)}
     else if(pose==='point'){arm(aR,-1.45,.15,0)}
     else if(pose==='carry'){arm(aL,-.7,-.15,0,-1.0);arm(aR,-.7,.15,0,-1.0)}
-    else if(pose==='fix'){arm(aR,-1.2,.5,f%2?.4:-.2,-.6)}
-    if(pose==='walk'||s.walk){const k=f%2?1:-1;p.legs[0].rotation.x=.38*k;p.legs[1].rotation.x=-.38*k;if(pose==='walk'){aL.sh.rotation.x=-.3*k;aR.sh.rotation.x=.3*k}}
-    eyesG.scale.y=f%23===0?.12:panic?1.08:1;irises.forEach(i=>i.scale.setScalar(panic?.78:1));
-    const open=pose==='panic'||mood==='panic'?(s.talk&&f%2?.9:.7):s.talk?(f%2?.6:.15):0;
+    else if(pose==='fix'){arm(aR,-1.2,.5,.1+w*.3,-.6)}
+    if(pose==='walk'||s.walk){const k=Math.sin(f*Math.PI/3);p.legs[0].rotation.x=.38*k;p.legs[1].rotation.x=-.38*k;if(pose==='walk'){aL.sh.rotation.x=-.3*k;aR.sh.rotation.x=.3*k}}
+    const bl=f%23<1?1-Math.sin((f%23)*Math.PI)*.88:1; // clignement
+    eyesG.scale.y=bl*(panic?1.08:1);irises.forEach(i=>i.scale.setScalar(panic?.78:1));
+    const open=pose==='panic'||mood==='panic'?(s.talk?.8+w*.1:.7):s.talk?.375+Math.abs(w)*.225*2-.225:0;
     smile.visible=mood==='happy'&&!open;mouthIn.visible=open>0;lipU.visible=lipL.visible=!smile.visible;
     mouthIn.scale.set(1.1,open||.05,.5);lipL.position.y=-.008-open*.012;
   };
@@ -232,11 +234,11 @@ function ballBot(parent,o={}){
   b.top=.45*(o.scale||.82);
   b.update=(f,s={})=>{
     const mood=s.mood||'neutral',sad=mood==='sad',happy=mood==='happy';
-    g.position.y=base+Math.sin(f*.8)*.025+(happy&&f%4<2?.05:0);
+    g.position.y=base+Math.sin(f*.8)*.025+(happy?Math.abs(Math.sin(f*Math.PI/4))*.06:0);
     g.rotation.set(sad?.18:0,(s.turn??0)+Math.sin(f*.3)*.06,0);
-    const wing=happy||mood==='think'?(f%2?.55:.15):sad?.5:Math.sin(f*.9)*.15;
+    const wing=happy||mood==='think'?(.35+Math.sin(f*Math.PI/2)*.2):sad?.5:Math.sin(f*.9)*.15;
     fl.rotation.z=sad?-.5:-wing;fr.rotation.z=sad?.5:wing;
-    eyes.forEach(e=>{e.position.y=sad?.06:mood==='think'?.14:.11;e.scale.y=f%19===0?.2:sad?.6:happy?.55:1});
+    eyes.forEach(e=>{e.position.y=sad?.06:mood==='think'?.14:.11;e.scale.y=(f%19<1?1-Math.sin((f%19)*Math.PI)*.8:1)*(sad?.6:happy?.55:1)});
     lights.forEach(l=>{l.visible=!sad;l.position.y=mood==='think'?.155:.125});
   };
   b.update(0);
@@ -361,11 +363,23 @@ function kitchen(scene){
 
 /* ---- un film : construit sa maquette au premier affichage, puis la met à jour à chaque image ---- */
 // build(s) reçoit {scene, cam, V, ...} et renvoie {update(f), overlay(f)}
-function film(frames,build,extra={}){
+// Repères [secondes, image du scénario]. Le dernier fixe la durée de la boucle.
+function film(cues,build,extra={}){
+  const [duration,frames]=cues.at(-1);
+  function frameAt(seconds){
+    let start=0,from=0;
+    for(const [end,to] of cues){
+      if(seconds<=end)return from+(to-from)*((seconds-start)/(end-start));
+      start=end;
+      from=to;
+    }
+    return frames;
+  }
   let s=null;
-  return{frames,...extra,draw(f){
+  return{frames,duration,frameAt,...extra,draw(f,seconds){
     if(!s){s={scene:new X.Scene(),cam:new X.PerspectiveCamera(30,16/9,.1,100)};s.api=build(s)}
-    s.api.update(f);
+    // Les gestes gardent leur cadence initiale, même pendant les ellipses.
+    s.api.update(f,seconds*8);
     renderer().render(s.scene,s.cam);
     c.drawImage(R.domElement,0,0,W,H);
     if(s.api.overlay)s.api.overlay(f);
@@ -374,8 +388,55 @@ function film(frames,build,extra={}){
 // position à l'écran (coordonnées du film 640 × 360) d'un point 3D
 function screen(v,cam){const q=v.clone().project(cam);return[(q.x+1)/2*W,(1-q.y)/2*H]}
 // caméra : position, cible, petit tremblement façon stop-motion
-function aim(cam,pos,look,j=.004){cam.position.set(pos[0]+J(j),pos[1]+J(j),pos[2]);cam.lookAt(look[0],look[1],look[2])}
+function aim(cam,pos,look){cam.position.set(pos[0],pos[1],pos[2]);cam.lookAt(look[0],look[1],look[2])}
 const lerp=(a,b,t)=>a+(b-a)*clamp01(t);
 
-window.S3={X,V,mat,G,add,group,canvasTex,board,rr,txt,FONT,HANDF,MONOF,room,table,clock,plant,person,ballBot,book,envelope,magnifier,tile,cable,plug,laptop,phone,database,house,appWindow,wrench,toolbox,kitchen,film,screen,aim,lerp,clamp01};
+class Reel{
+  constructor(cv,id,scene){
+    this.cv=cv;this.id=id;this.sc=scene;this.seconds=0;this.slide=cv.closest('.slide');this.f=0;
+    cv.width=W*2;cv.height=H*2;this.ctx=cv.getContext('2d');
+    const cap=document.createElement('figcaption');
+    cap.innerHTML='<button class="pp" title="Lecture / pause">❚❚</button><button class="rw" title="Revoir">↺</button><input class="seek" type="range" min="0" step="0.01" aria-label="Position dans le film"><span class="fc"></span>';
+    cv.after(cap);this.cap=cap;this.fig=cv.parentElement;
+    cap.querySelector('.pp').onclick=()=>this.toggle();cap.querySelector('.rw').onclick=()=>this.play(true);cv.onclick=()=>this.toggle();
+    // barre de lecture : on met en pause pendant qu'on glisse, puis on reprend si le film tournait
+    const seek=this.seek=cap.querySelector('.seek');seek.max=scene.duration-.01;
+    seek.addEventListener('pointerdown',()=>{this.wasPlaying=this.playing;this.stop()});
+    seek.addEventListener('input',()=>{this.seconds=+seek.value;this.render()});
+    seek.addEventListener('change',()=>{if(this.wasPlaying)this.play();this.wasPlaying=false});
+    seek.addEventListener('keydown',e=>e.stopPropagation());
+  }
+  render(){
+    const t=this.sc.frameAt(this.seconds);
+    this.f=Math.floor(t);
+    c=this.ctx;c.setTransform(2,0,0,2,0,0);seed(this.f*131+this.id*977);
+    c.drawImage(paper,-3+J(1.2),-3+J(1.2),W+6,H+6);
+    this.sc.draw(t,this.seconds);
+    c.fillStyle='rgba(255,235,190,.04)';c.fillRect(0,0,W,H);c.drawImage(vign,0,0);
+    this.cap.querySelector('.fc').textContent=`${String(this.f+1).padStart(3,'0')} / ${this.sc.frames}`;
+    this.seek.value=this.seconds;this.seek.style.setProperty('--p',`${this.seconds/this.sc.duration*100}%`);
+    this.sc.onFrame?.(this.f,this.slide);
+  }
+  play(reset){
+    if(reset)this.seconds=0;
+    cancelAnimationFrame(this.raf);
+    this.playing=true;
+    this.fig.classList.remove('paused');
+    this.cap.querySelector('.pp').textContent='❚❚';
+    this.render();
+    let last=performance.now();
+    const tick=now=>{
+      const delta=Math.max(0,Math.min(.1,(now-last)/1000));
+      last=now;
+      this.seconds=(this.seconds+delta)%this.sc.duration;
+      this.render();
+      this.raf=requestAnimationFrame(tick);
+    };
+    this.raf=requestAnimationFrame(tick);
+  }
+  stop(){cancelAnimationFrame(this.raf);this.playing=false;this.fig.classList.add('paused');this.cap.querySelector('.pp').textContent='▶'}
+  toggle(){this.playing?this.stop():this.play()}
+}
+
+window.S3={Reel,X,V,mat,G,add,group,canvasTex,board,rr,txt,FONT,HANDF,MONOF,room,table,clock,plant,person,ballBot,book,envelope,magnifier,tile,cable,plug,laptop,phone,database,house,appWindow,wrench,toolbox,kitchen,film,screen,aim,lerp,clamp01};
 })();
